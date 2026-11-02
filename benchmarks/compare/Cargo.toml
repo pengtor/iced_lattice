@@ -1,0 +1,17 @@
+[package]
+name = "lattice-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Benchmark suite comparing Lattice's recalculation engine with IronCalc"
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"
+
+[dependencies]
+engine = { path = "../../engine" }
+ironcalc_base = "0.9"
+serde_json.workspace = true

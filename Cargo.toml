@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["engine", "lattice-grid", "examples/spreadsheet"]
+members = ["engine", "lattice-grid", "examples/spreadsheet", "benchmarks/compare"]
 
 [workspace.package]
 version = "0.1.2"
