@@ -95,7 +95,11 @@ fn main() {
     report::print(&results, repeats);
     if config.write {
         match report::write(&results, repeats) {
-            Ok(directory) => println!("\nwrote {} and {}", directory.join("results.json").display(), directory.join("results.csv").display()),
+            Ok(directory) => println!(
+                "\nwrote {} and {}",
+                directory.join("results.json").display(),
+                directory.join("results.csv").display()
+            ),
             Err(error) => eprintln!("\ncould not write results: {error}"),
         }
     }

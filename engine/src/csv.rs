@@ -169,7 +169,10 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
 
         if closed_quote {
             if c == delimiter {
-                record.push(Field { text: take(&mut field), quoted });
+                record.push(Field {
+                    text: take(&mut field),
+                    quoted,
+                });
                 quoted = false;
                 closed_quote = false;
                 field_line = line;
@@ -180,7 +183,10 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
                     chars.next();
                 }
                 line += 1;
-                record.push(Field { text: take(&mut field), quoted });
+                record.push(Field {
+                    text: take(&mut field),
+                    quoted,
+                });
                 records.push(take(&mut record));
                 quoted = false;
                 closed_quote = false;
@@ -191,7 +197,10 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
         }
 
         if c == delimiter {
-            record.push(Field { text: take(&mut field), quoted });
+            record.push(Field {
+                text: take(&mut field),
+                quoted,
+            });
             quoted = false;
             field_line = line;
             continue;
@@ -204,7 +213,10 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
             line += 1;
             // A blank line is skipped rather than becoming a one-cell record.
             if !record.is_empty() || !field.is_empty() {
-                record.push(Field { text: take(&mut field), quoted });
+                record.push(Field {
+                    text: take(&mut field),
+                    quoted,
+                });
                 records.push(take(&mut record));
             }
             quoted = false;
@@ -230,7 +242,10 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
         return Err(CsvError::UnterminatedQuote { line: field_line });
     }
     if !record.is_empty() || !field.is_empty() || quoted {
-        record.push(Field { text: field, quoted });
+        record.push(Field {
+            text: field,
+            quoted,
+        });
         records.push(record);
     }
 
@@ -343,7 +358,10 @@ mod tests {
 
     #[test]
     fn a_final_record_without_a_newline_is_kept() {
-        assert_eq!(parse("a,b\nc,d").unwrap(), vec![vec!["a", "b"], vec!["c", "d"]]);
+        assert_eq!(
+            parse("a,b\nc,d").unwrap(),
+            vec![vec!["a", "b"], vec!["c", "d"]]
+        );
         assert_eq!(parse("\"a\"").unwrap(), vec![vec!["a"]]);
         assert_eq!(parse("").unwrap(), Vec::<Vec<String>>::new());
     }
@@ -358,8 +376,14 @@ mod tests {
 
     #[test]
     fn reports_a_quote_in_the_middle_of_an_unquoted_field() {
-        assert_eq!(parse("a,b\"c").unwrap_err(), CsvError::UnexpectedQuote { line: 1 });
-        assert_eq!(parse("\"a\"x,b").unwrap_err(), CsvError::UnexpectedQuote { line: 1 });
+        assert_eq!(
+            parse("a,b\"c").unwrap_err(),
+            CsvError::UnexpectedQuote { line: 1 }
+        );
+        assert_eq!(
+            parse("\"a\"x,b").unwrap_err(),
+            CsvError::UnexpectedQuote { line: 1 }
+        );
     }
 
     #[test]
@@ -375,7 +399,10 @@ mod tests {
         assert_eq!(sheet.value(cell("A1")), Value::Text("name".into()));
         assert_eq!(sheet.value(cell("B2")), Value::Number(12.0));
         assert_eq!(sheet.value(cell("C2")), Value::Bool(true));
-        assert_eq!(sheet.value(cell("D2")), Value::Error(crate::error::ErrorKind::NA));
+        assert_eq!(
+            sheet.value(cell("D2")),
+            Value::Error(crate::error::ErrorKind::NA)
+        );
         assert_eq!(sheet.value(cell("E2")), Value::Number(24.0));
         assert_eq!(sheet.formula_source(cell("E2")), Some("=B2*2"));
     }
@@ -413,7 +440,10 @@ mod tests {
         sheet.set_input(cell("D2"), "12");
 
         let csv = from_sheet(&sheet);
-        assert_eq!(csv, "name,,,\n\"Smith, Jane\",=LEN(A2),\"says \"\"hi\"\"\",12\n");
+        assert_eq!(
+            csv,
+            "name,,,\n\"Smith, Jane\",=LEN(A2),\"says \"\"hi\"\"\",12\n"
+        );
     }
 
     #[test]
@@ -438,9 +468,18 @@ mod tests {
         sheet.set_input(cell("B2"), "=CONCAT(A1, \",\", A2)");
 
         let csv = from_sheet(&sheet);
-        assert!(csv.contains("=SUM(A1:A2)"), "a simple formula keeps its source");
-        assert!(csv.contains("1,2"), "a formula with a comma falls back to its value");
-        assert!(!csv.contains("CONCAT"), "because quoting would turn it into text");
+        assert!(
+            csv.contains("=SUM(A1:A2)"),
+            "a simple formula keeps its source"
+        );
+        assert!(
+            csv.contains("1,2"),
+            "a formula with a comma falls back to its value"
+        );
+        assert!(
+            !csv.contains("CONCAT"),
+            "because quoting would turn it into text"
+        );
     }
 
     #[test]

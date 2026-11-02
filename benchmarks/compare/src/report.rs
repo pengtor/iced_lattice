@@ -190,7 +190,9 @@ fn rustc() -> String {
 
 fn commit() -> String {
     let mut command = Command::new("git");
-    command.args(["rev-parse", "--short", "HEAD"]).current_dir(env!("CARGO_MANIFEST_DIR"));
+    command
+        .args(["rev-parse", "--short", "HEAD"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"));
     output(&mut command).unwrap_or_else(|| "unknown commit".into())
 }
 

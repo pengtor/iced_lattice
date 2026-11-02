@@ -23,7 +23,9 @@ fn workbook() -> Model<'static> {
 fn set(model: &mut Model<'static>, row: u32, col: u32, input: &str) {
     model
         .set_user_input(0, row as i32 + 1, col as i32 + 1, input.to_string())
-        .unwrap_or_else(|error| panic!("ironcalc could not set ({row}, {col}) to {input:?}: {error}"));
+        .unwrap_or_else(|error| {
+            panic!("ironcalc could not set ({row}, {col}) to {input:?}: {error}")
+        });
 }
 
 fn ironcalc_number(model: &Model<'static>, row: u32, col: u32) -> f64 {
@@ -172,7 +174,10 @@ pub fn deep_chain(repeats: usize, rows: u32) -> Measurement {
 /// exercises range watching rather than deep dependency chains.
 pub fn range_aggregates(repeats: usize, rows: u32, aggregates: u32) -> Measurement {
     let window = rows / aggregates;
-    assert!(window > 0, "range_aggregates needs at least one row per aggregate");
+    assert!(
+        window > 0,
+        "range_aggregates needs at least one row per aggregate"
+    );
 
     let setup_lattice = || {
         let mut sheet = Sheet::new();
@@ -182,7 +187,10 @@ pub fn range_aggregates(repeats: usize, rows: u32, aggregates: u32) -> Measureme
         for aggregate in 0..aggregates {
             let start = aggregate * window + 1;
             let end = (aggregate + 1) * window;
-            sheet.set_input(CellRef::new(aggregate, 2), &format!("=SUM(B{start}:B{end})"));
+            sheet.set_input(
+                CellRef::new(aggregate, 2),
+                &format!("=SUM(B{start}:B{end})"),
+            );
         }
         sheet
     };
@@ -195,12 +203,7 @@ pub fn range_aggregates(repeats: usize, rows: u32, aggregates: u32) -> Measureme
         for aggregate in 0..aggregates {
             let start = aggregate * window + 1;
             let end = (aggregate + 1) * window;
-            set(
-                &mut model,
-                aggregate,
-                2,
-                &format!("=SUM(B{start}:B{end})"),
-            );
+            set(&mut model, aggregate, 2, &format!("=SUM(B{start}:B{end})"));
         }
         model.evaluate();
         model
