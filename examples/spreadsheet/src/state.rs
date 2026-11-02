@@ -190,6 +190,8 @@ pub enum Message {
     Save,
     SaveAs,
     Load,
+    ImportCsv,
+    ExportCsv,
     NewSheet,
     DialogChanged(String),
     DialogSubmitted,

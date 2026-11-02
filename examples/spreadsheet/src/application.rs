@@ -113,6 +113,14 @@ impl Lattice {
                     .style(move |_theme, status| theme::style::button_style(&p, status))
                     .on_press(Message::Load),
                 save,
+                button(text("Import CSV…").size(12))
+                    .padding([4, 10])
+                    .style(move |_theme, status| theme::style::button_style(&p, status))
+                    .on_press(Message::ImportCsv),
+                button(text("Export CSV…").size(12))
+                    .padding([4, 10])
+                    .style(move |_theme, status| theme::style::button_style(&p, status))
+                    .on_press(Message::ExportCsv),
                 theme_toggle,
             ]
             .spacing(8)
@@ -206,7 +214,7 @@ impl Lattice {
     fn dialog_overlay(&self, dialog: &Dialog) -> Element<'_, Message> {
         let p = self.palette();
 
-        let field = text_input("spreadsheet name", &dialog.text)
+        let field = text_input(dialog.placeholder(), &dialog.text)
             .id(iced::widget::Id::new(NAME_PROMPT))
             .size(14)
             .padding(8)
@@ -231,7 +239,11 @@ impl Lattice {
             rows = rows.push(text(error.clone()).size(11).color(p.clay));
         }
 
-        let existing = if dialog.purpose == Purpose::Open { self.saved_workbooks() } else { Vec::new() };
+        let existing = match dialog.purpose {
+            Purpose::Open => self.saved_workbooks(),
+            Purpose::ImportCsv => self.saved_csv_files(),
+            Purpose::Save | Purpose::ExportCsv => Vec::new(),
+        };
         if !existing.is_empty() {
             let mut choices = row![text("saved here:").size(11).color(p.ink_soft)].spacing(6);
             for name in existing {

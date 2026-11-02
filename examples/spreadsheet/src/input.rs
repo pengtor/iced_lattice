@@ -353,6 +353,8 @@ impl Lattice {
             Message::Save => self.save(),
             Message::SaveAs => self.save_as(),
             Message::Load => self.open(),
+            Message::ImportCsv => self.import_csv(),
+            Message::ExportCsv => self.export_csv(),
             Message::NewSheet => {
                 self.new_sheet();
                 Task::none()
@@ -401,6 +403,8 @@ impl Lattice {
                         return if modifiers.shift() { self.save_as() } else { self.save() };
                     }
                     "o" => return self.open(),
+                    "i" if modifiers.shift() => return self.import_csv(),
+                    "e" if modifiers.shift() => return self.export_csv(),
                     "g" => return self.open_name_box(),
                     _ => {}
                 }
@@ -959,6 +963,32 @@ mod tests {
         assert!(app.name_box.as_ref().unwrap().rejected);
         let _ = app.update(Message::NameBoxChanged("A1".into()));
         assert!(!app.name_box.as_ref().unwrap().rejected, "typing clears it too");
+    }
+
+    #[test]
+    fn ctrl_shift_opens_the_csv_prompts() {
+        let mut app = Lattice::empty();
+        let dir = std::env::temp_dir().join(format!("lattice-keys-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        app.folder = dir.clone();
+
+        let _ = app.update(Message::Key {
+            key: Key::Character("i".into()),
+            modifiers: Modifiers::CTRL | Modifiers::SHIFT,
+        });
+        assert_eq!(app.dialog().unwrap().purpose, crate::persistence::Purpose::ImportCsv);
+        let _ = app.update(Message::DialogCancelled);
+
+        app.sheet.set_input(cell("A1"), "1");
+        let _ = app.update(Message::Key {
+            key: Key::Character("e".into()),
+            modifiers: Modifiers::CTRL | Modifiers::SHIFT,
+        });
+        assert_eq!(app.dialog().unwrap().purpose, crate::persistence::Purpose::ExportCsv);
+        let _ = app.update(Message::DialogSubmitted);
+        assert!(dir.join("Sheet1.csv").exists());
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

@@ -19,6 +19,8 @@ const NAME_LIMIT: usize = 64;
 pub enum Purpose {
     Save,
     Open,
+    ImportCsv,
+    ExportCsv,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -33,6 +35,8 @@ impl Dialog {
         match self.purpose {
             Purpose::Save => "Save",
             Purpose::Open => "Open",
+            Purpose::ImportCsv => "Import",
+            Purpose::ExportCsv => "Export",
         }
     }
 
@@ -40,25 +44,57 @@ impl Dialog {
         match self.purpose {
             Purpose::Save => "Name this spreadsheet",
             Purpose::Open => "Open a spreadsheet",
+            Purpose::ImportCsv => "Import a CSV file",
+            Purpose::ExportCsv => "Export as CSV",
+        }
+    }
+
+    pub(crate) fn placeholder(&self) -> &'static str {
+        match self.purpose {
+            Purpose::Save | Purpose::Open => "spreadsheet name",
+            Purpose::ImportCsv | Purpose::ExportCsv => "CSV file name",
         }
     }
 
     pub(crate) fn hint(&self) -> String {
+        let folder = "from the folder the program was started in";
         match self.purpose {
             Purpose::Save => {
                 "Saved as <name>.json, next to the program. Ctrl+Shift+S renames it later.".to_string()
             }
-            Purpose::Open => "Reads <name>.json from the folder the program was started in.".to_string(),
+            Purpose::Open => format!("Reads <name>.json {folder}."),
+            Purpose::ImportCsv => format!(
+                "Reads <name>.csv {folder}. The first row becomes row 1; quoted fields stay text."
+            ),
+            Purpose::ExportCsv => {
+                "Writes <name>.csv with the sheet's used range, next to the program.".to_string()
+            }
         }
     }
 }
 
 impl Lattice {
-    fn workbook_path(&self, name: &str) -> PathBuf {
-        self.folder.join(format!("{name}.json"))
+    fn file_path(&self, name: &str, extension: &str) -> PathBuf {
+        self.folder.join(format!("{name}.{extension}"))
+    }
+
+    pub(crate) fn workbook_path(&self, name: &str) -> PathBuf {
+        self.file_path(name, "json")
+    }
+
+    pub(crate) fn csv_path(&self, name: &str) -> PathBuf {
+        self.file_path(name, "csv")
     }
 
     pub(crate) fn saved_workbooks(&self) -> Vec<String> {
+        self.files_with_extension("json")
+    }
+
+    pub(crate) fn saved_csv_files(&self) -> Vec<String> {
+        self.files_with_extension("csv")
+    }
+
+    fn files_with_extension(&self, extension: &str) -> Vec<String> {
         // read_dir needs "."; an empty path errors
         let folder = if self.folder.as_os_str().is_empty() {
             Path::new(".")
@@ -73,11 +109,13 @@ impl Lattice {
             .filter_map(|entry| {
                 let path = entry.path();
                 let is_file = entry.file_type().map(|kind| kind.is_file()).unwrap_or(false);
-                if !is_file || path.extension()? != "json" {
+                if !is_file || path.extension()? != extension {
                     return None;
                 }
-                if path.file_name().and_then(|name| name.to_str())
-                    == Some(crate::settings::SETTINGS_FILE)
+                // The settings file is a preference, not a workbook.
+                if extension == "json"
+                    && path.file_name().and_then(|name| name.to_str())
+                        == Some(crate::settings::SETTINGS_FILE)
                 {
                     return None;
                 }
@@ -111,6 +149,22 @@ impl Lattice {
         Task::batch([settled, self.open_dialog(Purpose::Open)])
     }
 
+    pub(crate) fn import_csv(&mut self) -> Task<Message> {
+        let settled = self.commit_edit(false);
+        Task::batch([settled, self.open_dialog(Purpose::ImportCsv)])
+    }
+
+    pub(crate) fn export_csv(&mut self) -> Task<Message> {
+        let settled = self.commit_edit(false);
+        match self.name.clone() {
+            Some(name) => {
+                self.write_csv(&name);
+                settled
+            }
+            None => Task::batch([settled, self.open_dialog(Purpose::ExportCsv)]),
+        }
+    }
+
     fn write_workbook(&mut self, name: &str) {
         let path = self.workbook_path(name);
         match engine::io::save(&self.sheet, &path, name) {
@@ -124,6 +178,35 @@ impl Lattice {
             }
             Err(error) => self.notice = Some(Notice::Problem(format!("save failed: {error}"))),
         }
+    }
+
+    fn write_csv(&mut self, name: &str) {
+        let path = self.csv_path(name);
+        match engine::csv::save(&self.sheet, &path) {
+            Ok(()) => {
+                self.name = Some(name.to_string());
+                self.notice = Some(Notice::Info(format!(
+                    "exported {} cells to {}",
+                    self.sheet.len(),
+                    path.display()
+                )));
+            }
+            Err(error) => self.notice = Some(Notice::Problem(format!("export failed: {error}"))),
+        }
+    }
+
+    fn read_csv(&mut self, name: &str) -> Result<(), engine::csv::LoadError> {
+        let path = self.csv_path(name);
+        let sheet = engine::csv::load(&path)?;
+        let cells = sheet.len();
+
+        self.sheet = sheet;
+        self.grid.selection = Selection::single(CellRef::new(0, 0));
+        self.editing = None;
+        self.grid.scroll = Vector::new(0.0, 0.0);
+        self.name = Some(name.to_string());
+        self.notice = Some(Notice::Info(format!("imported {cells} cells from {}", path.display())));
+        Ok(())
     }
 
     fn read_workbook(&mut self, name: &str) -> Result<(), engine::io::LoadError> {
@@ -205,6 +288,21 @@ impl Lattice {
                     Task::none()
                 }
             },
+            Purpose::ImportCsv => match self.read_csv(&name) {
+                Ok(()) => {
+                    self.dialog = None;
+                    Self::unfocus()
+                }
+                Err(error) => {
+                    self.set_dialog_error(error.to_string());
+                    Task::none()
+                }
+            },
+            Purpose::ExportCsv => {
+                self.dialog = None;
+                self.write_csv(&name);
+                Self::unfocus()
+            }
         }
     }
 
@@ -408,6 +506,99 @@ mod tests {
         assert_eq!(Lattice::sanitize_name(".hidden"), Some("hidden".into()), "no hidden files");
         assert_eq!(Lattice::sanitize_name("   "), None);
         assert!(Lattice::sanitize_name(&"x".repeat(200)).unwrap().chars().count() <= NAME_LIMIT);
+    }
+
+    #[test]
+    fn csv_export_and_import_round_trip_through_the_file_system() {
+        let mut app = Lattice::empty();
+        let dir = scratch("csv-round-trip");
+        app.folder = dir.clone();
+        app.name = Some("garden".into());
+
+        app.sheet.set_input(cell("A1"), "12");
+        app.sheet.set_input(cell("B1"), "=A1*2");
+        app.sheet.set_input(cell("C1"), "two, with a comma");
+        let _ = app.update(Message::ExportCsv);
+
+        assert!(dir.join("garden.csv").exists(), "export writes next to the app");
+        assert!(matches!(app.notice, Some(Notice::Info(_))), "and says so");
+        let written = std::fs::read_to_string(dir.join("garden.csv")).unwrap();
+        assert!(written.contains("=A1*2"), "formulas keep their source");
+
+        let _ = app.update(Message::NewSheet);
+        assert_eq!(app.sheet().len(), 0);
+        let _ = app.update(Message::ImportCsv);
+        let dialog = app.dialog().expect("import asks which file");
+        assert_eq!(dialog.purpose, Purpose::ImportCsv);
+        assert!(dialog.hint().contains(".csv"));
+        let _ = app.update(Message::DialogChanged("garden".into()));
+        let _ = app.update(Message::DialogSubmitted);
+
+        assert!(app.dialog().is_none());
+        assert_eq!(app.sheet().value(cell("A1")), Value::Number(12.0));
+        assert_eq!(app.sheet().value(cell("B1")), Value::Number(24.0));
+        assert_eq!(app.sheet().value(cell("C1")), Value::Text("two, with a comma".into()));
+        assert_eq!(app.name(), Some("garden"), "the CSV name becomes the workbook name");
+        assert_eq!(app.selection(), Selection::single(gcell("A1")));
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn exporting_an_unnamed_sheet_asks_for_a_name_first() {
+        let mut app = Lattice::empty();
+        let dir = scratch("csv-export-unnamed");
+        app.folder = dir.clone();
+        app.sheet.set_input(cell("A1"), "7");
+
+        let _ = app.update(Message::ExportCsv);
+        let dialog = app.dialog().expect("exporting an untitled sheet opens the prompt");
+        assert_eq!(dialog.purpose, Purpose::ExportCsv);
+        assert_eq!(dialog.text, DEFAULT_NAME);
+        assert!(!dir.join("Sheet1.csv").exists(), "nothing is written before the name is accepted");
+
+        let _ = app.update(Message::DialogSubmitted);
+        assert!(app.dialog().is_none());
+        assert_eq!(app.name(), Some("Sheet1"));
+        assert_eq!(std::fs::read_to_string(dir.join("Sheet1.csv")).unwrap(), "7\n");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn importing_a_missing_csv_keeps_the_prompt_open_with_an_explanation() {
+        let mut app = Lattice::empty();
+        let dir = scratch("csv-missing");
+        app.folder = dir.clone();
+        app.sheet.set_input(cell("A1"), "kept");
+
+        let _ = app.update(Message::ImportCsv);
+        let _ = app.update(Message::DialogChanged("nowhere".into()));
+        let _ = app.update(Message::DialogSubmitted);
+
+        assert!(app.dialog().unwrap().error.is_some(), "the prompt explains the failure");
+        assert_eq!(app.sheet().value(cell("A1")), Value::Text("kept".into()), "and the sheet is untouched");
+        assert_eq!(app.name(), None, "a failed import does not rename the workbook");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_csv_prompt_lists_csv_files_not_workbooks() {
+        let mut app = Lattice::empty();
+        let dir = scratch("csv-listing");
+        app.folder = dir.clone();
+        std::fs::write(dir.join("plants.csv"), "a,b\n").unwrap();
+        std::fs::write(dir.join("budget.json"), "{}").unwrap();
+        std::fs::write(crate::settings::Settings::path(&dir), r#"{"theme":"dark"}"#).unwrap();
+
+        assert_eq!(app.saved_csv_files(), vec!["plants".to_string()]);
+        assert_eq!(app.saved_workbooks(), vec!["budget".to_string()]);
+
+        let _ = app.update(Message::ImportCsv);
+        assert_eq!(app.dialog().unwrap().purpose, Purpose::ImportCsv);
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
