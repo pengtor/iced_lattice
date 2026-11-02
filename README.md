@@ -48,6 +48,23 @@ Put `=C2*D2` in E2 (qty times price, a row total) and hit enter, then drag that 
 
 ---
 
+## Benchmarks and write-up
+
+The engine is measured against [IronCalc](https://github.com/ironcalc/ironcalc),
+another open-source Rust spreadsheet engine, on five operations: bulk loading,
+building a calculated workbook, a single edit in a large sheet, a deep chain,
+and many range aggregates. The methodology, full numbers and caveats are in
+[docs/benchmarks.md](docs/benchmarks.md); a short article about what they mean
+is in [docs/write-up.md](docs/write-up.md).
+
+The short version: editing one cell in a 100,000-row sheet recomputes the edited
+cell, the aggregate watching the range, and its dependents, in about 1.7 ms.
+Loading a large sheet and evaluating deep chains are about 2x to 3x slower than
+IronCalc. The suite is in [`benchmarks/compare`](benchmarks/compare) and runs
+with `cargo run -p lattice-bench --release`.
+
+---
+
 ## Functions and syntax it supports
 
 Arithmetic: `+  -  *  /  ^` with normal precedence, parentheses, and unary minus (`-2^2` is `4`, same as Excel). Comparisons: `=  <>  <  <=  >  >=`.
@@ -493,6 +510,7 @@ All function names are case-insensitive. Errors are typed values, not crashes: `
 - fill handle, drag to select, formula bar, keyboard navigation
 - light and dark themes, following your OS setting or overridden by hand
 - saving and loading workbooks as JSON
+- importing and exporting CSV (`Ctrl+Shift+I` and `Ctrl+Shift+E`)
 
 ---
 
@@ -569,6 +587,8 @@ examples/spreadsheet/   the actual desktop app
   settings.rs     the app's own preferences, and the file that remembers them
   application.rs  the widget tree
   theme.rs        light/dark mode preference and following the OS setting
+benchmarks/compare/     the engine comparison suite, see docs/benchmarks.md
+docs/                   benchmark methodology, results and the write-up
 flatpak/                Flatpak manifest, desktop entry, AppStream data and icon
 run.sh                  NixOS launcher script
 ```
