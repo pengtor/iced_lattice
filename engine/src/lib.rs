@@ -2,6 +2,7 @@
 pub mod addr;
 pub mod ast;
 pub mod compile;
+pub mod csv;
 pub mod error;
 pub mod eval;
 pub mod functions;
