@@ -17,11 +17,11 @@ Reference run: Intel Core i5-1240P, 16 threads, Linux 7.1.3, rustc 1.98.1,
 
 | scenario | Lattice | IronCalc | ratio |
 | --- | ---: | ---: | ---: |
-| bulk load, 100,000 literal cells | 51.65 ms | 22.56 ms | 2.29x |
-| build 20,000 formulas and calculate | 116.47 ms | 55.36 ms | 2.10x |
-| edit one cell in a 100,000-row sheet | 1.69 ms | 10.43 ms | 0.16x |
-| edit the head of a 5,000-cell chain | 3.13 ms | 1.06 ms | 2.95x |
-| edit one cell watched by 100 SUM ranges | 96.16 µs | 10.94 ms | 0.009x |
+| bulk load, 100,000 literal cells | 46.26 ms | 19.09 ms | 2.42x |
+| build 20,000 formulas and calculate | 105.10 ms | 50.71 ms | 2.07x |
+| edit one cell in a 100,000-row sheet | 1.49 ms | 9.53 ms | 0.16x |
+| edit the head of a 5,000-cell chain | 2.83 ms | 0.97 ms | 2.92x |
+| edit one cell watched by 100 SUM ranges | 90.51 µs | 9.74 ms | 0.009x |
 
 Ratio is Lattice divided by IronCalc, so **below 1.00 means Lattice was
 faster**. Lattice wins when an edit touches few cells, and by a wide margin
@@ -71,9 +71,9 @@ obvious next improvement.
 
 ### Build formulas: the split between load and calculate matters
 
-Lattice parses and evaluates each formula as it is entered, so the 116 ms
+Lattice parses and evaluates each formula as it is entered, so the 105 ms
 already contains the calculation. IronCalc stores formulas and does one
-`evaluate()` pass at the end, so its 55 ms is the same end-to-end job with a
+`evaluate()` pass at the end, so its 51 ms is the same end-to-end job with a
 different internal schedule. The honest comparison is time to a calculated
 workbook, and on that Lattice is about 2x slower.
 
@@ -81,14 +81,14 @@ workbook, and on that Lattice is about 2x slower.
 
 The edit changes one cell. Lattice's dirty set is four cells: the edited cell,
 the `SUM` that watches the range, and its two dependents. The aggregate still
-has to read its 100,000 inputs, and that scan is where most of the 1.69 ms goes.
-IronCalc's `set_user_input` followed by `evaluate()` takes 10.43 ms, about six
+has to read its 100,000 inputs, and that scan is where most of the 1.49 ms goes.
+IronCalc's `set_user_input` followed by `evaluate()` takes 9.53 ms, about six
 times longer.
 
 The separate `engine` example makes the same point without the comparison:
 
 ```
-edit A50001: 1.69ms — dirty 2, levels 2, recomputed 2
+edit A50001: 1.51ms — dirty 2, levels 2, recomputed 2
 ```
 
 That sheet has one aggregate and no dependent chain, so exactly two cells are
@@ -97,8 +97,8 @@ recomputed in a 100,001-cell workbook.
 ### Deep chain: all the work is unavoidable, and IronCalc does it faster
 
 Editing the head of a 5,000-cell chain dirties every cell in it. There is no
-incrementality to win. Lattice evaluates the 5,000 formulas in about 3.13 ms;
-IronCalc does the same in 1.06 ms. Lattice's per-formula evaluation is roughly
+incrementality to win. Lattice evaluates the 5,000 formulas in about 2.83 ms;
+IronCalc does the same in 0.97 ms. Lattice's per-formula evaluation is roughly
 three times more expensive, and this scenario isolates that cost. It is the
 clearest place where the engine needs work.
 
@@ -106,8 +106,8 @@ clearest place where the engine needs work.
 
 Each `SUM` watches a 1,000-row range. Lattice records one range watch per
 formula instead of 1,000 individual dependency edges, and the edited cell only
-dirties the one aggregate whose window contains it. The result is 96 µs against
-IronCalc's 10.94 ms.
+dirties the one aggregate whose window contains it. The result is 91 µs against
+IronCalc's 9.74 ms.
 
 Two things are being measured here at once: Lattice's range watches and the
 fact that IronCalc's public `evaluate()` path re-evaluates the workbook rather
@@ -117,8 +117,11 @@ API, but it is not a claim that IronCalc cannot be incremental internally.
 ## Caveats
 
 - **One machine, one sample.** Medians of five runs on a desktop that was doing
-  other things. No confidence intervals, no pinned CPU frequency. Rerun before
-  drawing conclusions about small differences.
+  other things. No confidence intervals, no pinned CPU frequency. A second run
+  of the same suite at the same commit moved every absolute time by 6 to 15
+  percent and no ratio by more than 0.05x, which is the expected spread for a
+  machine that is not pinned. Rerun before drawing conclusions about small
+  differences.
 - **Different APIs.** IronCalc's `set_user_input` takes an owned `String`;
   Lattice's `set_input` takes `&str`. Each engine's own API cost is included.
 - **IronCalc is doing more in general.** It reads and writes XLSX, carries cell

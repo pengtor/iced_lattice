@@ -51,11 +51,11 @@ Reference run: Intel Core i5-1240P, Linux, rustc 1.98.1, release build.
 
 | scenario | Lattice | IronCalc | ratio |
 | --- | ---: | ---: | ---: |
-| bulk load, 100,000 literals | 51.65 ms | 22.56 ms | 2.29x |
-| build 20,000 formulas and calculate | 116.47 ms | 55.36 ms | 2.10x |
-| edit one cell in a 100,000-row sheet | 1.69 ms | 10.43 ms | 0.16x |
-| edit the head of a 5,000-cell chain | 3.13 ms | 1.06 ms | 2.95x |
-| edit one cell watched by 100 SUM ranges | 96.16 µs | 10.94 ms | 0.009x |
+| bulk load, 100,000 literals | 46.26 ms | 19.09 ms | 2.42x |
+| build 20,000 formulas and calculate | 105.10 ms | 50.71 ms | 2.07x |
+| edit one cell in a 100,000-row sheet | 1.49 ms | 9.53 ms | 0.16x |
+| edit the head of a 5,000-cell chain | 2.83 ms | 0.97 ms | 2.92x |
+| edit one cell watched by 100 SUM ranges | 90.51 µs | 9.74 ms | 0.009x |
 
 Below 1.00 means Lattice was faster.
 
@@ -65,24 +65,24 @@ The incremental edit is the case the design was for. The sheet holds 100,000
 numbers, a `SUM` over all of them, and two formulas hanging off the sum. Change
 one number in the middle and Lattice recomputes four cells: the edited cell, the
 aggregate, and its two dependents. Everything else is left alone. That takes
-1.69 ms, most of which is the aggregate reading its 100,000 inputs. IronCalc
-takes 10.43 ms through its `set_user_input` then `evaluate` path.
+1.49 ms, most of which is the aggregate reading its 100,000 inputs. IronCalc
+takes 9.53 ms through its `set_user_input` then `evaluate` path.
 
 The range-aggregate case is more extreme. One hundred `SUM` formulas each cover
 a different 1,000-row window. Editing a cell disturbs exactly one of them.
-Lattice does it in 96 µs; IronCalc's public evaluate path takes 10.94 ms. Some
+Lattice does it in 91 µs; IronCalc's public evaluate path takes 9.74 ms. Some
 of that gap is Lattice's range watches, and some is that IronCalc re-evaluates
 the workbook rather than the dirty subset. Both are true, and the benchmark
 measures the API as documented, not an internal fast path that may exist.
 
 Then there is the other half.
 
-Loading 100,000 literals takes Lattice 51.65 ms against IronCalc's 22.56 ms.
+Loading 100,000 literals takes Lattice 46.26 ms against IronCalc's 19.09 ms.
 `set_input` does dependency bookkeeping and runs the recalculation path even for
 a plain number. Building 20,000 formulas is similarly about twice as slow,
 because Lattice parses and calculates each formula as it arrives while IronCalc
 defers to a single `evaluate` pass. And a 5,000-cell chain, where every cell
-genuinely has to be recomputed, is 2.95x slower: Lattice's per-formula
+genuinely has to be recomputed, is 2.92x slower: Lattice's per-formula
 evaluation costs more.
 
 That last one is the useful result. A benchmark that only showed wins would not
