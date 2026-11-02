@@ -1,6 +1,6 @@
 scenario,unit,ops,lattice_ms,ironcalc_ms,lattice_ns_per_op,ironcalc_ns_per_op,ratio
-bulk load (100000 cells),cell,100000,51.650,22.562,516.5,225.6,2.289
-build 20000 formulas,formula,20000,116.472,55.360,5823.6,2768.0,2.104
-incremental edit (1 of 100000),edit,1,1.686,10.434,1685545.0,10433987.0,0.162
-deep chain (5000 cells),edit,1,3.129,1.059,3129047.0,1059485.0,2.953
-range aggregates (100 x 1000),edit,1,0.096,10.942,96156.0,10942279.0,0.009
+bulk load (100000 cells),cell,100000,46.263,19.089,462.6,190.9,2.424
+build 20000 formulas,formula,20000,105.096,50.712,5254.8,2535.6,2.072
+incremental edit (1 of 100000),edit,1,1.488,9.527,1487992.0,9526537.0,0.156
+deep chain (5000 cells),edit,1,2.831,0.969,2830639.0,969474.0,2.920
+range aggregates (100 x 1000),edit,1,0.091,9.736,90512.0,9735665.0,0.009
