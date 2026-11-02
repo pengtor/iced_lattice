@@ -519,6 +519,37 @@ cargo run --release -p app # run the app
 
 If you're on NixOS, use `./run.sh` instead. iced and wgpu need some system libraries that NixOS keeps out of the normal search path, and the script sets that up for you.
 
+### Flatpak
+
+The `flatpak/` directory packages the app as a Flatpak on the freedesktop
+26.08 runtime, using the `rust-stable` SDK extension for the Rust toolchain.
+With `flatpak` and `flatpak-builder` installed:
+
+```sh
+./flatpak/build.sh            # build the working tree and install it
+./flatpak/build.sh --release  # build the pinned release manifest
+flatpak run io.github.pengtor.Lattice
+```
+
+The build installs for the current user only, so it needs no root. On NixOS the
+script falls back to `nix-shell` for the build tools, and enabling
+`services.flatpak.enable = true` in the system configuration is what lets
+`flatpak run` (and desktop launchers) see the user installation.
+
+The first build pulls the runtime and SDK extension from Flathub. The devel
+manifest builds your checkout; the release manifest builds the commit pinned in
+its `sources`, so bump that commit when releasing. `flatpak/cargo-sources.json`
+vendors the crates from `Cargo.lock` for the offline build — regenerate it
+after a dependency change with
+`uv run flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json`
+(the script from [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools)).
+
+The sandbox keeps the app's existing model: workbooks and the settings file are
+read and written by name in the working directory, so the manifest grants
+`--filesystem=home` (from the desktop launcher that directory is your home
+folder). `--device=dri` gives wgpu the GPU access it needs. See
+[`flatpak/README.md`](flatpak/README.md) for the packaging details.
+
 ---
 
 ## Project layout
@@ -538,7 +569,8 @@ examples/spreadsheet/   the actual desktop app
   settings.rs     the app's own preferences, and the file that remembers them
   application.rs  the widget tree
   theme.rs        light/dark mode preference and following the OS setting
-run.sh    NixOS launcher script
+flatpak/                Flatpak manifest, desktop entry, AppStream data and icon
+run.sh                  NixOS launcher script
 ```
 
 ---

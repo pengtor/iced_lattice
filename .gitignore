@@ -11,3 +11,8 @@ Thumbs.db
 
 *.orig
 *.rej
+
+# Flatpak build artifacts
+/flatpak/build-dir/
+/flatpak/.flatpak-builder/
+/.flatpak-builder/

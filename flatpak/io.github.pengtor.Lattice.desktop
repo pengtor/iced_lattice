@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Lattice
+GenericName=Spreadsheet
+Comment=A spreadsheet with a real recalculation engine
+Exec=lattice
+Icon=io.github.pengtor.Lattice
+Terminal=false
+Categories=Office;Spreadsheet;
+Keywords=spreadsheet;sheet;cell;formula;calculation;grid;
+StartupNotify=true
+StartupWMClass=io.github.pengtor.Lattice

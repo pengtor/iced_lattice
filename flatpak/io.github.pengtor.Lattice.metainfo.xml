@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pengtor.Lattice</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Lattice</name>
+  <summary>A spreadsheet with a real recalculation engine</summary>
+
+  <developer id="io.github.pengtor">
+    <name>pengtor</name>
+  </developer>
+
+  <description>
+    <p>
+      Lattice is a desktop spreadsheet built around a proper calculation engine
+      rather than a grid that happens to evaluate formulas. Cells are parsed into
+      an expression tree, tracked in a dependency graph, and only the cells that
+      are actually affected by an edit are recalculated.
+    </p>
+    <p>What it does:</p>
+    <ul>
+      <li>Formulas with ranges, arithmetic, comparisons and built-in functions</li>
+      <li>Incremental recalculation with circular-reference detection</li>
+      <li>Keyboard-driven editing, selection and drag-to-fill</li>
+      <li>Named workbooks saved as readable JSON</li>
+      <li>Light and dark themes, following the desktop preference</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.pengtor.Lattice.desktop</launchable>
+
+  <url type="homepage">https://github.com/pengtor/iced_lattice</url>
+  <url type="bugtracker">https://github.com/pengtor/iced_lattice/issues</url>
+  <url type="vcs-browser">https://github.com/pengtor/iced_lattice</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>A workbook open in the grid, with a formula being edited</caption>
+      <image type="source">https://raw.githubusercontent.com/pengtor/iced_lattice/main/images/lattice%281%29.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dragging the fill handle to copy a formula down a column</caption>
+      <image type="source">https://raw.githubusercontent.com/pengtor/iced_lattice/main/images/fill-after.png</image>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Office</category>
+    <category>Spreadsheet</category>
+  </categories>
+
+  <provides>
+    <binary>lattice</binary>
+  </provides>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.2" date="2026-09-25"/>
+  </releases>
+</component>
