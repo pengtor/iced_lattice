@@ -10,8 +10,6 @@ use std::time::{Duration, Instant};
 pub struct Measurement {
     pub lattice: Duration,
     pub ironcalc: Duration,
-    /// The value both engines produced, used as a correctness check.
-    pub value: f64,
 }
 
 /// Runs `setup` untimed and `op` timed, `repeats` times, and returns the
@@ -28,7 +26,7 @@ pub fn compare<L, I>(
     mut ironcalc: impl FnMut(&mut I) -> f64,
 ) -> Measurement {
     let mut warm_lattice = setup_lattice();
-    let mut value = lattice(&mut warm_lattice);
+    let value = lattice(&mut warm_lattice);
     let mut warm_ironcalc = setup_ironcalc();
     let ironcalc_value = ironcalc(&mut warm_ironcalc);
     assert_close(value, ironcalc_value);
@@ -39,7 +37,7 @@ pub fn compare<L, I>(
     for _ in 0..repeats {
         let mut state = setup_lattice();
         let start = Instant::now();
-        value = lattice(&mut state);
+        let value = lattice(&mut state);
         lattice_times.push(start.elapsed());
 
         let mut state = setup_ironcalc();
@@ -52,7 +50,6 @@ pub fn compare<L, I>(
     Measurement {
         lattice: median(&mut lattice_times),
         ironcalc: median(&mut ironcalc_times),
-        value,
     }
 }
 
