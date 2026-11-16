@@ -63,6 +63,54 @@ Loading a large sheet and evaluating deep chains are about 2x to 3x slower than
 IronCalc. The suite is in [`benchmarks/compare`](benchmarks/compare) and runs
 with `cargo run -p lattice-bench --release`.
 
+### MCP benchmark server
+
+[`mcp_server/`](mcp_server/README.md) is a FastMCP stdio server with two tools,
+`run_benchmark(rows)` and `read_counters(rows)`. Both accept row counts from
+1,000 to 400,000.
+
+`run_benchmark` runs only
+`cargo run --release -p engine --example recalc_bench -- <rows>`. It returns the
+median of the example's three edit rounds, the time per row, all three rounds,
+and a run ID and UTC timestamp. The complete record, including stdout and
+stderr, is saved under `measurements/` (gitignored) so a reported number can be
+traced to a real run.
+
+`read_counters` builds the example first, then runs the compiled binary directly
+under `perf stat` for cycles, instructions, cache-misses and dTLB-load-misses.
+It returns the raw counts and IPC. Those counters cover the whole program,
+including filling the sheet, not just the edit. If `perf` is missing or a
+counter is unsupported, the tool returns a clear error instead of estimating.
+
+[`mcp_bundle/`](mcp_bundle/) connects the server to DSH as
+`mcp__lattice_bench__run_benchmark` and `mcp__lattice_bench__read_counters`.
+
+Run the tests from the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e 'mcp_server[test]'
+.venv/bin/python -m pytest mcp_server/tests
+```
+
+Exercise the real benchmark without an agent:
+
+```sh
+.venv/bin/python -c 'from lattice_bench_mcp.benchmark import run_benchmark; print(run_benchmark(1000))'
+```
+
+Exercise the counter tool:
+
+```sh
+.venv/bin/python -c 'from lattice_bench_mcp.counters import read_counters; print(read_counters(1000))'
+```
+
+The first real run builds the release example; the unit tests use a fake Cargo
+subprocess. `read_counters` requires Linux `perf` on `PATH`; without it the tool
+returns a clear error. In DSH, call `mcp__lattice_bench__run_benchmark` or
+`mcp__lattice_bench__read_counters` with `rows: 1000` and use the returned
+`measurement_file` to inspect the saved JSON record.
+
 ---
 
 ## Functions and syntax it supports
@@ -588,6 +636,8 @@ examples/spreadsheet/   the actual desktop app
   application.rs  the widget tree
   theme.rs        light/dark mode preference and following the OS setting
 benchmarks/compare/     the engine comparison suite, see docs/benchmarks.md
+mcp_server/             FastMCP stdio server exposing benchmark and counter tools, see its README
+mcp_bundle/             DSH bundle that registers the MCP server
 docs/                   benchmark methodology, results and the write-up
 flatpak/                Flatpak manifest, desktop entry, AppStream data and icon
 run.sh                  NixOS launcher script

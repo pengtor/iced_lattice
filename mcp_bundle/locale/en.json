@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Lattice benchmark measurements",
-    "description": "Connects a local MCP server that runs Lattice's recalc_bench and saves timestamped measurements with run IDs.",
+    "description": "Connects a local MCP server that measures Lattice's recalc_bench and perf counters, saving timestamped runs with IDs.",
     "detail": "docs/DETAIL.md"
   }
 }
