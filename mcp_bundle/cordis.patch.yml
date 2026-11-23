@@ -1,0 +1,16 @@
+- insert:
+    - id: mcp-lattice-bench
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: lattice_bench
+        transport: stdio
+        command: /home/tori/lattice/.venv/bin/python
+        args:
+          - -m
+          - lattice_bench_mcp
+        cwd: /home/tori/lattice
+        env:
+          LATTICE_REPO_ROOT: /home/tori/lattice
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 660000
+        failOnStartupError: true
