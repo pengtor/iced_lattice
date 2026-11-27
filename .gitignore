@@ -1,5 +1,6 @@
 /target
 /*.json
+/measurements/
 
 .vscode/
 .idea/
