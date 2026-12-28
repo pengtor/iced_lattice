@@ -38,7 +38,6 @@ impl BinOp {
         }
     }
 
-    // `^` binds looser than unary minus: `-2^2` is 4
     pub const fn precedence(self) -> u8 {
         match self {
             BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => 1,
@@ -80,7 +79,6 @@ pub enum Expr {
     Error(ErrorKind, Span),
     Ref(Ref, Span),
     Range(RangeRef, Span),
-    // Unknown bare name evaluates to #NAME?
     Name(String, Span),
     Unary { op: UnOp, operand: Box<Expr>, span: Span },
     Percent { operand: Box<Expr>, span: Span },
@@ -139,7 +137,6 @@ impl Expr {
         }
     }
 
-    // References leaving the sheet become #REF! error nodes
     pub fn shifted(&self, row_delta: i64, col_delta: i64) -> Expr {
         self.shifted_with(row_delta, col_delta, &mut |_| true)
     }
@@ -224,7 +221,6 @@ fn print_with(
     right_operand: bool,
 ) -> fmt::Result {
     let own = expr.precedence();
-    // left-assoc: same-precedence operand needs parens only on the right
     let needs_parens = own < parent_precedence || (own == parent_precedence && right_operand);
     if needs_parens {
         f.write_str("(")?;
@@ -239,7 +235,6 @@ fn print_with(
         Expr::Name(n, _) => f.write_str(n)?,
         Expr::Unary { op, operand, .. } => {
             f.write_str(op.symbol())?;
-            // `- -1` would parse as two ops; keep operand tight
             print_with(f, operand, UNARY_PRECEDENCE, false)?;
         }
         Expr::Percent { operand, .. } => {

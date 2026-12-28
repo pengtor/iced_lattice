@@ -40,25 +40,20 @@ pub enum Token {
     #[token(">")]
     Gt,
 
-    // Ref shape only; parser bounds-checks (A0 becomes #NAME?)
     #[regex(r"\$?[A-Za-z]{1,3}\$?[0-9]+", |lex| lex.slice().to_string())]
     CellRef(String),
     #[regex(r"[A-Za-z][A-Za-z0-9_]*", |lex| lex.slice().to_string())]
     Ident(String),
-    // Anchored so `#DIV/0!/2` doesn't lex as one token
     #[regex(r"#(?:[A-Za-z0-9/]+!|N/A|NAME\?)", |lex| lex.slice().to_string(), ignore(case))]
     ErrorLiteral(String),
-    // Non-finite literals rejected so the AST never holds inf/NaN
     #[regex(
         r"[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?|\.[0-9]+([eE][+-]?[0-9]+)?",
         |lex| lex.slice().parse::<f64>().ok().filter(|n| n.is_finite())
     )]
     Number(f64),
-    // Doubled "" inside a string is one literal quote
     #[regex(r#""([^"]|"")*""#, |lex| unescape_string(lex.slice()))]
     String(String),
 
-    // Surfaces lex errors as a token for positioned parse errors
     Unknown,
 }
 

@@ -22,7 +22,6 @@ fn collect(args: &[Operand], source: &dyn ValueSource) -> Result<Vec<f64>, Error
     Ok(numbers)
 }
 
-// collected numbers are finite, so partial_cmp cannot fail
 fn sort(numbers: &mut [f64]) {
     numbers.sort_by(|a, b| a.partial_cmp(b).expect("collected numbers are finite"));
 }
@@ -55,7 +54,6 @@ fn mode(args: &[Operand], source: &dyn ValueSource) -> Value {
     }
     sort(&mut numbers);
 
-    // sorted ascending; strictly-greater wins, so ties go to smallest
     let mut best_count = 0usize;
     let mut best_value = numbers[0];
     let mut i = 0;
@@ -72,14 +70,12 @@ fn mode(args: &[Operand], source: &dyn ValueSource) -> Value {
     }
 
     if best_count <= 1 {
-        // nothing repeats: Excel answers #N/A, not the value
         Value::Error(ErrorKind::NA)
     } else {
         Value::finite_number(best_value)
     }
 }
 
-// two passes for stability; one-pass form cancels catastrophically
 fn variance_like(args: &[Operand], source: &dyn ValueSource, stdev: bool) -> Value {
     let numbers = match collect(args, source) {
         Ok(numbers) => numbers,

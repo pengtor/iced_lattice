@@ -22,9 +22,6 @@ pub fn run() -> iced::Result {
         ..Default::default()
     };
 
-    // Without this the window has an empty WM_CLASS/app_id, so the desktop
-    // cannot associate it with io.github.pengtor.Lattice.desktop (and the
-    // Flatpak with its exported icon and name).
     #[cfg(target_os = "linux")]
     {
         window.platform_specific.application_id = "io.github.pengtor.Lattice".to_owned();
@@ -38,8 +35,6 @@ pub fn run() -> iced::Result {
         .run()
 }
 
-// Settings read here, not in Lattice::new, keeping state FS-free
-// Ask platform directly too; subscription may not exist yet
 fn boot() -> (Lattice, Task<Message>) {
     let mut state = Lattice::new();
     state.load_settings();

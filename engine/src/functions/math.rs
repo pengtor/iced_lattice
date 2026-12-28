@@ -38,7 +38,6 @@ fn unary(args: &[Operand], source: &dyn ValueSource, host: CellRef, f: fn(f64) -
     }
 }
 
-// clamp so a wild digit count saturates instead of wrapping
 fn round_to(
     args: &[Operand],
     source: &dyn ValueSource,
@@ -65,7 +64,6 @@ fn sqrt(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     }
 }
 
-// like the ^ operator; overflow or non-real is #NUM!
 fn power(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let base = match number_arg(args, 0, source, host) {
         Ok(n) => n,
@@ -78,7 +76,6 @@ fn power(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     Value::finite_number(base.powf(exponent))
 }
 
-// remainder takes the divisor's sign, unlike Rust's %
 fn modulo(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let n = match number_arg(args, 0, source, host) {
         Ok(n) => n,
@@ -110,7 +107,6 @@ fn ceiling_floor(
     };
     let step = significance.abs();
     if step == 0.0 {
-        // zero significance is zero, not a division error
         return Value::Number(0.0);
     }
     let multiple = n / step;

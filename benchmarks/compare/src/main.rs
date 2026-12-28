@@ -1,9 +1,3 @@
-//! Compares Lattice's recalculation engine with IronCalc.
-//!
-//! Run with `cargo run -p lattice-bench --release`. `--quick` uses smaller
-//! sheets and three repeats; `--no-write` keeps the run out of
-//! `benchmarks/results`. `--repeats=N` changes the sample count.
-
 mod harness;
 mod report;
 mod scenarios;

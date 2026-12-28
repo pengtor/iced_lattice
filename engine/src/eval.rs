@@ -5,7 +5,6 @@ use crate::error::ErrorKind;
 use crate::functions;
 use crate::value::Value;
 
-// Larger ranges scan stored cells rather than empty rectangle cells.
 pub const DENSE_RANGE_LIMIT: u64 = 1024;
 
 pub trait ValueSource {
@@ -13,7 +12,6 @@ pub trait ValueSource {
 
     fn each_stored(&self, visit: &mut dyn FnMut(CellRef, &Value));
 
-    // Empty cells skipped: no built-in distinguishes empty from absent.
     fn visit_range(&self, range: RangeRef, visit: &mut dyn FnMut(Value)) {
         let Some(bounds) = range.bounds() else {
             return;
@@ -105,7 +103,6 @@ pub fn evaluate(program: &Program, source: &dyn ValueSource, host: CellRef) -> V
             Op::JumpIfFalse(target) => {
                 let condition = pop(&mut stack).scalar(source, host);
                 if let Value::Error(kind) = condition {
-                    // Failing condition propagates instead of branch selection.
                     return Value::Error(kind);
                 }
                 if !condition.as_bool().unwrap_or(false) {
@@ -144,7 +141,6 @@ fn pop_args(stack: &mut Vec<Operand>, argc: usize) -> Vec<Operand> {
     args
 }
 
-// Implicit intersection: range collapses to the formula's aligned cell.
 pub fn implicit_intersection(range: RangeRef, host: CellRef, source: &dyn ValueSource) -> Value {
     let Some(bounds) = range.bounds() else {
         return Value::Error(ErrorKind::Ref);
@@ -219,7 +215,6 @@ pub fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Value {
             }
             a / b
         }
-        // Non-real or overflowing results become #NUM!, never NaN/inf.
         BinOp::Pow => a.powf(b),
         _ => unreachable!("comparisons handled above"),
     };

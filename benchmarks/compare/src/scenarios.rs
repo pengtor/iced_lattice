@@ -1,5 +1,3 @@
-//! The comparison scenarios. Lattice is on the left, IronCalc on the right.
-
 use engine::{CellRef, Sheet, Value};
 use ironcalc_base::cell::CellValue;
 use ironcalc_base::Model;
@@ -19,7 +17,6 @@ fn workbook() -> Model<'static> {
     Model::new_empty("bench", "en", "UTC", "en").expect("ironcalc could not build a workbook")
 }
 
-/// One-based rows and columns, which is what IronCalc's API takes.
 fn set(model: &mut Model<'static>, row: u32, col: u32, input: &str) {
     model
         .set_user_input(0, row as i32 + 1, col as i32 + 1, input.to_string())
@@ -35,8 +32,6 @@ fn ironcalc_number(model: &Model<'static>, row: u32, col: u32) -> f64 {
     }
 }
 
-/// Loads a column of plain numbers. This is the cost of opening a data-only
-/// sheet, with no formulas to parse or dependencies to track.
 pub fn bulk_load(repeats: usize, rows: u32) -> Measurement {
     compare(
         repeats,
@@ -60,9 +55,6 @@ pub fn bulk_load(repeats: usize, rows: u32) -> Measurement {
     )
 }
 
-/// Builds a sheet where every row has a literal and a formula reading it.
-/// This is the "open a calculated workbook" path: parse N formulas, link
-/// them, and produce N values.
 pub fn build_formulas(repeats: usize, rows: u32) -> Measurement {
     compare(
         repeats,
@@ -88,9 +80,6 @@ pub fn build_formulas(repeats: usize, rows: u32) -> Measurement {
     )
 }
 
-/// A large sheet with one aggregate at the top and a short chain hanging off
-/// it. The edit is a single literal in the middle of the column; the question
-/// is how much either engine recomputes for it.
 pub fn incremental_edit(repeats: usize, rows: u32) -> Measurement {
     let setup_lattice = || {
         let mut sheet = Sheet::new();
@@ -131,8 +120,6 @@ pub fn incremental_edit(repeats: usize, rows: u32) -> Measurement {
     )
 }
 
-/// A chain where each cell reads the one above it. Editing the head dirties
-/// every cell in the chain; there is no way to be incremental about that.
 pub fn deep_chain(repeats: usize, rows: u32) -> Measurement {
     let setup_lattice = || {
         let mut sheet = Sheet::new();
@@ -169,9 +156,6 @@ pub fn deep_chain(repeats: usize, rows: u32) -> Measurement {
     )
 }
 
-/// One column of numbers covered by many non-overlapping SUM ranges. Editing
-/// a cell in one window should only disturb that window's aggregate, so this
-/// exercises range watching rather than deep dependency chains.
 pub fn range_aggregates(repeats: usize, rows: u32, aggregates: u32) -> Measurement {
     let window = rows / aggregates;
     assert!(

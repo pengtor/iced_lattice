@@ -29,7 +29,6 @@ impl ErrorKind {
         }
     }
 
-    // Case-insensitive; surrounding whitespace ignored
     pub fn from_literal(s: &str) -> Option<Self> {
         const ALL: [ErrorKind; 8] = [
             ErrorKind::Div0,

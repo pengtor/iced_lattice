@@ -117,7 +117,6 @@ fn concat(args: &[Operand], source: &dyn ValueSource) -> Value {
     Value::Text(out)
 }
 
-// first error found anywhere is returned, poisoning the aggregate
 pub(super) fn collect_numbers(
     args: &[Operand],
     source: &dyn ValueSource,
@@ -175,7 +174,6 @@ pub fn range_of(arg: &Operand) -> Option<RangeRef> {
     }
 }
 
-// ranges collapse by implicit intersection, like operator contexts
 pub(super) fn value_arg(args: &[Operand], i: usize, source: &dyn ValueSource, host: CellRef) -> Value {
     args.get(i)
         .cloned()
@@ -272,7 +270,6 @@ pub(super) fn bounds_arg(args: &[Operand], i: usize) -> Option<Bounds> {
     range_arg(args, i)?.bounds()
 }
 
-// only stored cells exist; small rects dense, large rects sparse
 pub(super) fn each_in_bounds(
     source: &dyn ValueSource,
     bounds: Bounds,
@@ -342,7 +339,6 @@ fn compile_pattern(pattern: &str) -> Vec<Pat> {
 
 fn glob_at(pattern: &[Pat], text: &[char], whole: bool) -> bool {
     let (mut p, mut t) = (0usize, 0usize);
-    // iterative matcher with single backtrack: star patterns cannot blow up
     let mut star: Option<(usize, usize)> = None;
 
     fn retry(star: &mut Option<(usize, usize)>, p: &mut usize, t: &mut usize, len: usize) -> bool {
@@ -402,7 +398,6 @@ pub(super) enum Rounding {
     Down,
 }
 
-// rounds decimal digits, not binary scaling (2.675*100 misbehaves)
 pub(super) fn round_decimal(x: f64, places: i32, mode: Rounding) -> f64 {
     if !x.is_finite() || x == 0.0 {
         return x;

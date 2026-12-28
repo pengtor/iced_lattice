@@ -39,9 +39,6 @@ fn sample_sheet(readme: &str) -> HashMap<CellRef, Value> {
 fn example(line: &str) -> Option<(&str, &str)> {
     let rest = line.trim().strip_prefix("`=")?;
     let (formula, rest) = rest.split_once('`')?;
-    // The README writes an example as `` `=formula` -> `expected` ``. Older
-    // revisions used a `→` in the same slot; accept both so a line can never
-    // silently stop being checked just because the arrow changed shape.
     let rest = rest.trim_start();
     let rest = rest.strip_prefix("->").or_else(|| rest.strip_prefix('→'))?;
     let rest = rest.trim_start();
@@ -56,7 +53,6 @@ fn every_readme_example_evaluates_to_what_it_says() {
     let readme = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
     let source = sample_sheet(&readme);
-    // Z100 sits below the table; no formula reads itself
     let host = CellRef::parse_a1("Z100").unwrap();
 
     let mut failures = Vec::new();

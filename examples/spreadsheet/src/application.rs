@@ -13,10 +13,8 @@ pub const CELL_EDITOR: &str = "lattice-cell-editor";
 pub const NAME_BOX: &str = "lattice-name-box";
 pub const NAME_PROMPT: &str = "lattice-name-prompt";
 
-// Wide enough for the longest reference the sheet can hold
 const NAME_BOX_WIDTH: f32 = 90.0;
 
-// The grid speaks GridEvent; the application answers in its own Message.
 fn grid_event(event: GridEvent) -> Message {
     match event {
         GridEvent::PointerPressed { position, viewport } => Message::PointerPressed { position, viewport },
@@ -72,7 +70,6 @@ impl Lattice {
     fn top_bar(&self) -> Element<'_, Message> {
         let p = self.palette();
 
-        // The "·" suffix marks a never-saved workbook
         let label = if self.name.is_some() {
             self.display_name().to_string()
         } else {
@@ -131,7 +128,6 @@ impl Lattice {
         .into()
     }
 
-    // The name box is a chip until it is opened
     fn name_box(&self) -> Element<'_, Message> {
         let p = self.palette();
         let Some(name_box) = self.name_box.as_ref() else {
@@ -191,7 +187,6 @@ impl Lattice {
         }
         let p = self.palette();
 
-        // Editor input overlays the cell so edits look in-grid
         Some(
             container(
                 text_input("", &editing.text)
@@ -210,7 +205,6 @@ impl Lattice {
         )
     }
 
-    // Backdrop mouse_area also swallows clicks aimed at the grid
     fn dialog_overlay(&self, dialog: &Dialog) -> Element<'_, Message> {
         let p = self.palette();
 
@@ -313,7 +307,6 @@ impl Lattice {
             }
         };
 
-        // Caret alignment relies on a monospace font
         let font = if message.contains('\n') {
             Font::MONOSPACE
         } else {

@@ -1,11 +1,9 @@
 use super::*;
 
-// Spreadsheet epoch 1899-12-30; Lattice omits Excel's phantom 1900-02-29
 const EPOCH: i64 = -25_569;
 
 const UNIX_EPOCH_SERIAL: i64 = 25_569;
 
-// Largest supported serial: 9999-12-31
 const MAX_SERIAL: i64 = 2_958_465;
 
 pub(super) fn dispatch(
@@ -58,7 +56,6 @@ fn civil_from_serial(serial: i64) -> (i64, i64, i64) {
     civil_from_days(serial + EPOCH)
 }
 
-// Date part truncates toward zero; negative serials rejected before
 fn serial_days(serial: f64) -> Result<i64, ErrorKind> {
     if !serial.is_finite() || serial < 0.0 {
         return Err(ErrorKind::Num);
@@ -171,12 +168,11 @@ fn weekday(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
         Err(kind) => return Value::Error(kind),
     };
 
-    // Serial 2 (1900-01-01) was Monday, so Monday is index 0
     let monday_index = (days - 2).rem_euclid(7);
     let (first_index, base) = match kind {
-        1 => (6, 1), // Sunday == 1
-        2 => (0, 1), // Monday == 1
-        3 => (0, 0), // Monday == 0
+        1 => (6, 1),
+        2 => (0, 1),
+        3 => (0, 0),
         _ => return Value::Error(ErrorKind::Num),
     };
     Value::finite_number(((monday_index - first_index).rem_euclid(7) + base) as f64)
@@ -202,12 +198,10 @@ fn datedif(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let (start_year, start_month, start_day) = civil_from_serial(start);
     let (end_year, end_month, end_day) = civil_from_serial(end);
 
-    // Whole years: subtract one if anniversary not yet reached
     let mut years = end_year - start_year;
     if (end_month, end_day) < (start_month, start_day) {
         years -= 1;
     }
-    // Whole months: subtract one if end day precedes start day
     let mut months = (end_year - start_year) * 12 + (end_month - start_month);
     if end_day < start_day {
         months -= 1;
@@ -217,14 +211,12 @@ fn datedif(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
         "Y" => years,
         "M" => months,
         "D" => end - start,
-        "YM" => months - 12 * years, // always 0..=11
+        "YM" => months - 12 * years,
         "MD" => {
-            // Advance start by counted months, then report leftover days
             let anchor = add_months(start_year, start_month, start_day, months);
             end - serial_from_civil(anchor.0, anchor.1, anchor.2)
         }
         "YD" => {
-            // Project start month/day into end year, clamped; else previous year
             let day = start_day.min(days_in_month(end_year, start_month));
             let anchor = serial_from_civil(end_year, start_month, day);
             if anchor <= end {
@@ -282,7 +274,6 @@ mod tests {
 
     #[test]
     fn year_month_and_day_read_the_serial_back() {
-        // The epoch itself, 1899-12-30.
         assert_eq_value("=YEAR(0)", Value::Number(1899.0));
         assert_eq_value("=MONTH(0)", Value::Number(12.0));
         assert_eq_value("=DAY(0)", Value::Number(30.0));
@@ -326,7 +317,6 @@ mod tests {
         assert_eq_value("=DATE(2024, 0, 1)", eval("=DATE(2023, 12, 1)"));
         assert_eq_value("=DATE(2024, 1, 32)", eval("=DATE(2024, 2, 1)"));
         assert_eq_value("=DATE(2024, 2, -1)", eval("=DATE(2024, 1, 30)"));
-        // A negative month can walk the year back too.
         assert_eq_value("=DATE(2024, -11, 1)", eval("=DATE(2023, 1, 1)"));
     }
 
@@ -334,11 +324,8 @@ mod tests {
     fn dates_outside_the_supported_range_are_num_errors() {
         assert_error("=DATE(1899, 12, 30)", ErrorKind::Num);
         assert_error("=DATE(10000, 1, 1)", ErrorKind::Num);
-        // Normalisation pushes the year below 1900.
         assert_error("=DATE(1900, 0, 1)", ErrorKind::Num);
-        // The resulting serial is negative.
         assert_error("=DATE(1900, 1, -2)", ErrorKind::Num);
-        // Beyond 9999-12-31.
         assert_error("=DATE(9999, 12, 32)", ErrorKind::Num);
         assert_error("=DATE(2024, 1, \"x\")", ErrorKind::Value);
     }
@@ -354,12 +341,10 @@ mod tests {
 
     #[test]
     fn weekday_numbers_the_day_for_each_return_type() {
-        // 2024-01-01 was a Monday, serial 45292.
-        assert_eq_value("=WEEKDAY(45292)", Value::Number(2.0)); // default type 1
-        assert_eq_value("=WEEKDAY(45292, 1)", Value::Number(2.0)); // Monday == 2
-        assert_eq_value("=WEEKDAY(45292, 2)", Value::Number(1.0)); // Monday == 1
-        assert_eq_value("=WEEKDAY(45292, 3)", Value::Number(0.0)); // Monday == 0
-        // 2024-01-07 was a Sunday, serial 45298.
+        assert_eq_value("=WEEKDAY(45292)", Value::Number(2.0));
+        assert_eq_value("=WEEKDAY(45292, 1)", Value::Number(2.0));
+        assert_eq_value("=WEEKDAY(45292, 2)", Value::Number(1.0));
+        assert_eq_value("=WEEKDAY(45292, 3)", Value::Number(0.0));
         assert_eq_value("=WEEKDAY(45298, 1)", Value::Number(1.0));
         assert_eq_value("=WEEKDAY(45298, 2)", Value::Number(7.0));
         assert_eq_value("=WEEKDAY(45298, 3)", Value::Number(6.0));
@@ -377,19 +362,15 @@ mod tests {
         assert_eq_value("=DATEDIF(DATE(2024, 1, 1), DATE(2024, 3, 15), \"D\")", Value::Number(74.0));
         assert_eq_value("=DATEDIF(DATE(2024, 1, 15), DATE(2024, 4, 14), \"M\")", Value::Number(2.0));
         assert_eq_value("=DATEDIF(DATE(2024, 1, 15), DATE(2024, 4, 15), \"M\")", Value::Number(3.0));
-        // One day short of the fourth anniversary.
         assert_eq_value("=DATEDIF(DATE(2020, 3, 15), DATE(2024, 3, 14), \"Y\")", Value::Number(3.0));
         assert_eq_value("=DATEDIF(DATE(2020, 3, 15), DATE(2024, 3, 15), \"Y\")", Value::Number(4.0));
     }
 
     #[test]
     fn datedif_ym_md_and_yd_drop_the_coarser_components() {
-        // One whole month, with 28 days left over
         assert_eq_value("=DATEDIF(DATE(2024, 1, 15), DATE(2024, 3, 14), \"YM\")", Value::Number(1.0));
         assert_eq_value("=DATEDIF(DATE(2024, 1, 15), DATE(2024, 3, 14), \"MD\")", Value::Number(28.0));
-        // Across a year boundary YM is still 0..=11.
         assert_eq_value("=DATEDIF(DATE(2023, 11, 30), DATE(2024, 2, 29), \"YM\")", Value::Number(2.0));
-        // Ignoring years: 2024-01-01 to 2025-03-15 is 73 days.
         assert_eq_value("=DATEDIF(DATE(2024, 1, 1), DATE(2025, 3, 15), \"YD\")", Value::Number(73.0));
     }
 
@@ -404,18 +385,15 @@ mod tests {
         assert_error("=DATEDIF(DATE(2024, 3, 1), DATE(2024, 1, 1), \"D\")", ErrorKind::Num);
         assert_error("=DATEDIF(DATE(2024, 1, 1), DATE(2024, 1, 1), \"Q\")", ErrorKind::Num);
         assert_error("=DATEDIF(-1, DATE(2024, 1, 1), \"D\")", ErrorKind::Num);
-        // Number renders as text; not a known unit
         assert_error("=DATEDIF(DATE(2024, 1, 1), DATE(2024, 1, 1), 3)", ErrorKind::Num);
     }
 
     #[test]
     fn today_and_now_have_the_right_shape_rather_than_a_fixed_value() {
-        // TODAY is a whole number near the present day
         let today = number("=TODAY()");
         assert_eq!(today.fract(), 0.0, "TODAY must be a whole serial");
         assert!(today > 40_000.0 && today < 60_000.0, "TODAY = {today} is implausible");
 
-        // NOW within a day of TODAY; may roll over midnight
         let now = number("=NOW()");
         assert!((now - today).abs() < 1.0, "NOW = {now} is not within a day of TODAY = {today}");
         assert!(now.fract() >= 0.0);

@@ -1,17 +1,9 @@
-//! The one place `engine` and `lattice-grid` meet.
-//!
-//! The widget knows nothing about the engine: it reads a [`SheetModel`]. This
-//! module adapts one to the other, and is exactly what any other host would
-//! write for their own data source.
-
 use engine::{Sheet, Value};
 use lattice_grid::{Bounds, CellRef, CellValue, Dims, SheetModel};
 
-/// The engine's sheet, seen through the widget's eyes.
 #[derive(Clone, Copy)]
 pub struct SheetView<'a>(pub &'a Sheet);
 
-/// The engine's fixed spreadsheet limits, in the widget's terms.
 pub fn dims() -> Dims {
     Dims {
         rows: engine::MAX_ROWS,
@@ -19,8 +11,6 @@ pub fn dims() -> Dims {
     }
 }
 
-// The widget owns its own CellRef/Bounds, so the two vocabularies are mapped
-// here. Neither `From` impl could live in this crate: both types are foreign.
 
 pub fn grid_cell(cell: engine::CellRef) -> CellRef {
     CellRef::new(cell.row, cell.col)
@@ -39,8 +29,6 @@ pub fn grid_bounds(bounds: engine::Bounds) -> Bounds {
     }
 }
 
-/// The engine's bounds again, for the calls that only the engine can answer
-/// (walking populated cells, filling a block).
 pub fn sheet_bounds(bounds: Bounds) -> engine::Bounds {
     engine::Bounds {
         min_row: bounds.min_row,
@@ -55,9 +43,6 @@ impl SheetModel for SheetView<'_> {
         dims()
     }
 
-    /// The engine knows its populated extent, so Ctrl+Arrow jumps to real
-    /// data instead of the sheet's edge. An empty sheet has no used range, so
-    /// A1 is the honest answer.
     fn used_bounds(&self) -> Bounds {
         match self.0.used_bounds() {
             Some(bounds) => grid_bounds(bounds),
@@ -80,8 +65,6 @@ impl SheetModel for SheetView<'_> {
 mod tests {
     use super::*;
 
-    // The widget formats numbers for the column it paints, the engine formats
-    // them for the formula bar. Same cells, so the two must agree.
     #[test]
     fn the_widget_and_the_engine_read_a_number_the_same_way() {
         let values = [

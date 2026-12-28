@@ -82,7 +82,6 @@ fn compile_text(raw: &str) -> Result<Test, ErrorKind> {
 
     match parse_number(operand) {
         Some(number) if op == Cmp::Eq => {
-            // equality: numeric operand also matches the text spelling
             Ok(Test::NumberOrText { number, pattern: operand.to_string() })
         }
         Some(number) => Ok(Test::Number { op, value: number }),
@@ -90,7 +89,6 @@ fn compile_text(raw: &str) -> Result<Test, ErrorKind> {
     }
 }
 
-// two-char operators first so ">=1" isn't read as ">"
 fn split_operator(raw: &str) -> (Option<Cmp>, &str) {
     const OPERATORS: [(&str, Cmp); 6] = [
         (">=", Cmp::Ge),
@@ -108,7 +106,6 @@ fn split_operator(raw: &str) -> (Option<Cmp>, &str) {
     (None, raw)
 }
 
-// `f64::parse` accepts "inf"/"NaN"; require finite
 fn parse_number(operand: &str) -> Option<f64> {
     let number: f64 = operand.trim().parse().ok()?;
     if number.is_finite() {
@@ -184,7 +181,6 @@ fn offset_of(cell: CellRef, bounds: Bounds) -> u64 {
         + u64::from(cell.col - bounds.min_col)
 }
 
-// stored cells only: blanks are never candidates
 fn scan(
     source: &dyn ValueSource,
     primary: Bounds,
@@ -201,7 +197,6 @@ fn scan(
         }
         let offset = offset_of(cell, primary);
 
-        // all pairs evaluated, not short-circuited, so errors propagate
         let mut matched = true;
         for (bounds, test) in pairs {
             let candidate = value_at_offset(source, *bounds, offset);

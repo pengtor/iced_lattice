@@ -35,7 +35,6 @@ fn logic_fold(args: &[Operand], source: &dyn ValueSource, fold: Fold) -> Value {
         Err(kind) => return Value::Error(kind),
     };
     if values.is_empty() {
-        // all-text/all-blank range: #VALUE!, not a vacuous TRUE
         return Value::Error(ErrorKind::Value);
     }
     let result = match fold {
@@ -46,7 +45,6 @@ fn logic_fold(args: &[Operand], source: &dyn ValueSource, fold: Fold) -> Value {
     Value::Bool(result)
 }
 
-// ranges: numbers as n != 0, booleans kept, text/blank skipped
 fn collect_bools(args: &[Operand], source: &dyn ValueSource) -> Result<Vec<bool>, ErrorKind> {
     let mut out = Vec::new();
     for arg in args {
@@ -81,7 +79,6 @@ fn not(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     }
 }
 
-// error args are passed to the predicate, not returned
 fn type_predicate(
     args: &[Operand],
     source: &dyn ValueSource,

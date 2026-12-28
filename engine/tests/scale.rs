@@ -23,13 +23,11 @@ fn editing_one_among_a_hundred_thousand_rows_is_cheap() {
     }
     let build = start.elapsed();
 
-    // the total watches the whole column as one range
     let start = Instant::now();
     sheet.set_input(CellRef::new(100_000, 0), "=SUM(A1:A100000)");
     let aggregate = start.elapsed();
     assert_eq!(number(&sheet, CellRef::new(100_000, 0)), 100_000.0);
 
-    // editing one cell dirties only it and the aggregate
     let start = Instant::now();
     let report = sheet.set_input(CellRef::new(50_000, 0), "10");
     let edit = start.elapsed();
@@ -43,7 +41,6 @@ fn editing_one_among_a_hundred_thousand_rows_is_cheap() {
     assert!(edit < Duration::from_secs(1), "editing took {edit:?}");
 }
 
-// chain recalc is linear, not recursive per cell
 #[test]
 fn a_deep_chain_of_dependents_is_linear() {
     let mut sheet = Sheet::new();
@@ -61,7 +58,6 @@ fn a_deep_chain_of_dependents_is_linear() {
     assert!(elapsed < Duration::from_secs(10), "chain took {elapsed:?}");
 }
 
-// wide-and-shallow: all dependents of one cell share a level
 #[test]
 fn independent_cells_share_a_single_level() {
     let mut sheet = Sheet::new();
@@ -76,7 +72,6 @@ fn independent_cells_share_a_single_level() {
     assert_eq!(number(&sheet, CellRef::new(0, 500)), 8.0);
 }
 
-// whole-column ranges stay watches, not a million edges
 #[test]
 fn whole_column_ranges_do_not_explode() {
     let mut sheet = Sheet::new();

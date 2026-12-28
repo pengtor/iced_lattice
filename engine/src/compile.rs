@@ -53,7 +53,6 @@ impl Arity {
     }
 }
 
-// IF/IFS/IFERROR/IFNA compile to branches, never dispatched
 macro_rules! functions {
     ($($variant:ident, $name:literal, $arity:expr;)*) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -158,7 +157,6 @@ functions! {
     CountIfs, "COUNTIFS", Arity::Even(2);
     AverageIfs, "AVERAGEIFS", Arity::Odd(3);
 
-    // MEDIAN etc.: no arguments is #DIV/0! at eval, not parse
     Median, "MEDIAN", Arity::Any;
     Mode, "MODE", Arity::Any;
     StDev, "STDEV", Arity::Any;
@@ -175,7 +173,6 @@ functions! {
 }
 
 impl FuncId {
-    // Volatile calls have no precedents; scheduler reseeds them each recalculation
     pub const fn is_volatile(self) -> bool {
         matches!(self, FuncId::Today | FuncId::Now)
     }
@@ -211,7 +208,6 @@ pub struct Program {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Precedent {
     Cell(crate::addr::CellRef),
-    // Ranges kept as rectangles, not expanded into per-cell edges
     Range(crate::addr::RangeRef),
 }
 
@@ -232,7 +228,6 @@ impl Program {
         self.code.is_empty()
     }
 
-    // Precedents feed the dependency graph; off-sheet refs are skipped
     pub fn precedents(&self) -> Vec<Precedent> {
         let mut out = Vec::new();
         for op in &self.code {

@@ -180,7 +180,6 @@ impl Sheet {
     }
 
     pub fn fill(&mut self, source: Bounds, target: Bounds) -> RecalcReport {
-        // Snapshot source first: overlapping target must not read overwritten cells
         let snapshot: HashMap<CellRef, Option<Input>> = source
             .iter_cells()
             .map(|cell| (cell, self.cells.get(&cell).map(|stored| stored.input.clone())))
@@ -239,7 +238,6 @@ impl Sheet {
             self.graph.remove_if_isolated(cell);
         }
 
-        // Ranges are watches, not edges; nothing else needs rebuilding here
         vec![cell]
     }
 
@@ -308,7 +306,6 @@ impl Sheet {
             let updates: Vec<(CellRef, Value)> = if level.len() < 2 {
                 level.iter().map(|cell| (*cell, self.eval_cell(*cell))).collect()
             } else {
-                // Same-level cells are independent; values applied after parallel eval
                 level.par_iter().map(|cell| (*cell, self.eval_cell(*cell))).collect()
             };
             for (cell, value) in updates {
@@ -349,7 +346,6 @@ impl ValueSource for Sheet {
 
 fn shift_input(input: Input, row_delta: i64, col_delta: i64) -> Input {
     match input {
-        // Literals copy verbatim; no series detection
         Input::Literal(value) => Input::Literal(value),
         Input::Formula(formula) => {
             let Ok(expr) = crate::parser::parse(&formula.source) else {
@@ -396,7 +392,6 @@ fn parse_number(text: &str) -> Option<f64> {
         return number.is_finite().then(|| number / 100.0);
     }
     let number: f64 = text.parse().ok()?;
-    // NaN, inf and overflow are not spreadsheet numbers
     number.is_finite().then_some(number)
 }
 

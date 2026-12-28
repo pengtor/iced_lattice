@@ -8,7 +8,6 @@ use crate::theme::{ThemeMode, ThemePreference};
 
 pub const SETTINGS_FILE: &str = "lattice-settings.json";
 
-// Reserved: persistence refuses this as a workbook name
 pub const SETTINGS_STEM: &str = "lattice-settings";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,7 +21,6 @@ impl Settings {
         folder.join(SETTINGS_FILE)
     }
 
-    // Never fails: missing or corrupt files fall back to defaults
     pub fn load(folder: &Path) -> Settings {
         let Ok(text) = std::fs::read_to_string(Settings::path(folder)) else {
             return Settings::default();
@@ -37,7 +35,6 @@ impl Settings {
 }
 
 impl Lattice {
-    // Called from boot, not new(), to keep state construction I/O-free
     pub(crate) fn load_settings(&mut self) {
         self.theme_preference = Settings::load(&self.folder).theme;
     }

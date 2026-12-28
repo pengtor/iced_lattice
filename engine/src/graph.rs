@@ -70,7 +70,6 @@ impl DepGraph {
         out
     }
 
-    // formulas whose range covers cell, even with no edge
     pub fn range_watchers(&self, cell: CellRef) -> Vec<CellRef> {
         let mut out: Vec<CellRef> = self
             .watches
@@ -131,7 +130,6 @@ impl DepGraph {
         }
     }
 
-    // Graph::edges yields only outgoing; check both directions
     pub fn remove_if_isolated(&mut self, cell: CellRef) {
         let Some(index) = self.node(cell) else {
             return;
@@ -146,7 +144,6 @@ impl DepGraph {
     }
 }
 
-// returns level groups plus the cells sitting on cycles
 pub fn levelize(graph: &DepGraph, dirty: &[CellRef]) -> (Vec<Vec<CellRef>>, Vec<CellRef>) {
     let members: HashSet<CellRef> = dirty.iter().copied().collect();
 
@@ -239,7 +236,6 @@ fn release(
     }
 }
 
-// on-cycle cells are SCCs of size >1 or self-loops
 fn cycle_members(
     remaining: &HashSet<CellRef>,
     dependents: &HashMap<CellRef, Vec<CellRef>>,
@@ -276,7 +272,6 @@ fn cycle_members(
     on_cycles
 }
 
-// iterative Tarjan: deep chains must not overflow the stack
 fn strongly_connected_components(node_count: usize, adjacency: &[Vec<usize>]) -> Vec<Vec<usize>> {
     const UNVISITED: usize = usize::MAX;
 

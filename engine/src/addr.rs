@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 pub const MAX_ROWS: u32 = 1_048_576;
 pub const MAX_COLS: u32 = 16_384;
 
-// Always on-sheet; (0,0) is A1
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CellRef {
     pub row: u32,
@@ -25,7 +24,6 @@ impl CellRef {
         format!("{}{}", col_name(self.col), self.row + 1)
     }
 
-    // Accepts $ markers but ignores them
     pub fn parse_a1(s: &str) -> Option<Self> {
         match Ref::parse(s) {
             Some(r) => r.to_cell(),
@@ -41,7 +39,6 @@ impl fmt::Display for CellRef {
     }
 }
 
-// May be off-sheet after a fill; then evaluates to #REF!
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Ref {
     pub row: i64,
@@ -189,7 +186,7 @@ impl Bounds {
     }
 
     pub fn is_empty(&self) -> bool {
-        false // a Bounds always covers at least one cell
+        false
     }
 
     pub fn iter_cells(&self) -> impl Iterator<Item = CellRef> + '_ {
@@ -231,7 +228,6 @@ impl fmt::Display for RangeRef {
     }
 }
 
-// Bijective base-26: 0->A, 25->Z, 26->AA
 pub fn col_name(mut col: u32) -> String {
     let mut buf = Vec::with_capacity(3);
     loop {

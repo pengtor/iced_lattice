@@ -1,22 +1,3 @@
-//! CSV import and export.
-//!
-//! The reader follows RFC 4180, with three deliberate concessions: it accepts
-//! a bare `\n` as a record separator as well as `\r\n`, it skips blank lines,
-//! and it normalises `\r\n` inside a quoted field to `\n`.
-//!
-//! Quoting carries meaning on import: a quoted field is always text. That is
-//! what lets a text cell holding `12` survive a round trip, since the writer
-//! quotes text that would otherwise be read back as a number, boolean, error
-//! or formula. Unquoted fields are typed by content, the same way the formula
-//! bar types what you enter: numbers, `TRUE`/`FALSE`, error literals, and
-//! `=`-prefixed formula source.
-//!
-//! Formulas are written as source when that source has no quote, delimiter or
-//! newline in it. A formula that has one is written as its current value
-//! instead, because quoting it would turn it into text on the way back in. CSV
-//! has no way to say "a formula containing a comma"; trading the formula for
-//! its value is the honest choice.
-
 use std::path::Path;
 
 use crate::addr::CellRef;
@@ -44,16 +25,11 @@ pub enum LoadError {
     Csv(#[from] CsvError),
 }
 
-/// One parsed field, with the quoting remembered so import can type it.
 struct Field {
     text: String,
     quoted: bool,
 }
 
-/// Parses `text` into records of plain strings, discarding quoting.
-///
-/// Use this when the CSV is only data. [`to_sheet`] keeps the quoted/unquoted
-/// distinction, which this function cannot.
 pub fn parse(text: &str) -> Result<Vec<Vec<String>>, CsvError> {
     parse_with(text, DEFAULT_DELIMITER)
 }
@@ -65,7 +41,6 @@ pub fn parse_with(text: &str, delimiter: char) -> Result<Vec<Vec<String>>, CsvEr
         .collect())
 }
 
-/// Reads CSV text into a new sheet, recalculating it once at the end.
 pub fn to_sheet(text: &str) -> Result<Sheet, CsvError> {
     to_sheet_with(text, DEFAULT_DELIMITER)
 }
@@ -83,9 +58,6 @@ pub fn to_sheet_with(text: &str, delimiter: char) -> Result<Sheet, CsvError> {
     for (row, record) in records.iter().enumerate() {
         for (col, field) in record.iter().enumerate() {
             if let Some(input) = input_of(field) {
-                // Individual recalculations are cheap while the graph is still
-                // small; the single pass at the end computes the real values
-                // once every precedent is in place.
                 sheet.set_input_value(CellRef::new(row as u32, col as u32), input);
             }
         }
@@ -94,7 +66,6 @@ pub fn to_sheet_with(text: &str, delimiter: char) -> Result<Sheet, CsvError> {
     Ok(sheet)
 }
 
-/// Writes the sheet's used range as CSV, ending each record with `\n`.
 pub fn from_sheet(sheet: &Sheet) -> String {
     from_sheet_with(sheet, DEFAULT_DELIMITER)
 }
@@ -211,7 +182,6 @@ fn parse_fields(text: &str, delimiter: char) -> Result<Vec<Vec<Field>>, CsvError
                 chars.next();
             }
             line += 1;
-            // A blank line is skipped rather than becoming a one-cell record.
             if !record.is_empty() || !field.is_empty() {
                 record.push(Field {
                     text: take(&mut field),
@@ -258,7 +228,6 @@ fn take<T: Default>(value: &mut T) -> T {
 
 fn input_of(field: &Field) -> Option<Input> {
     let text = &field.text;
-    // An empty field is an empty cell, quoted or not, as in a spreadsheet.
     if text.is_empty() {
         return None;
     }
@@ -268,7 +237,6 @@ fn input_of(field: &Field) -> Option<Input> {
     if text.starts_with('=') {
         return Some(Input::Formula(Formula::new(text.clone())));
     }
-    // Whitespace is data in CSV; `parse_literal` would trim it away.
     if text.starts_with(char::is_whitespace) || text.ends_with(char::is_whitespace) {
         return Some(Input::Literal(Value::Text(text.clone())));
     }
@@ -295,7 +263,6 @@ fn export_field(sheet: &Sheet, cell: CellRef, delimiter: char) -> (String, bool)
     }
 }
 
-/// True when an unquoted field would come back as something other than text.
 fn text_would_be_retyped(text: &str) -> bool {
     if text.is_empty() || text.starts_with('=') {
         return !text.is_empty();

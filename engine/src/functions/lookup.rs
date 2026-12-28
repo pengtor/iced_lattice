@@ -18,7 +18,6 @@ pub(super) fn dispatch(
     })
 }
 
-// INDEX(5,1,1) must work: scalar is a one-cell array
 enum Array {
     Range(Bounds),
     Scalar(Value),
@@ -53,7 +52,6 @@ impl Array {
     }
 }
 
-// Offsets are relative to the array's corner, not sheet coordinates
 fn index(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let array = match args.get(0) {
         Some(Operand::Range(_)) => match bounds_arg(args, 0) {
@@ -113,7 +111,6 @@ fn index(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     array.value_at(source, offset)
 }
 
-// Walk skips empties, so a blank lookup can never match
 fn match_lookup(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let lookup = value_arg(args, 0, source, host);
     if let Value::Error(kind) = lookup {
@@ -166,7 +163,6 @@ enum Axis {
     Row,
 }
 
-// approx defaults TRUE: a miss returns previous row, not #N/A
 fn vector_lookup(args: &[Operand], source: &dyn ValueSource, host: CellRef, axis: Axis) -> Value {
     let lookup = value_arg(args, 0, source, host);
     if let Value::Error(kind) = lookup {
@@ -237,7 +233,6 @@ fn return_offset(header: u64, index: i64, axis: Axis, cols: u64) -> u64 {
     }
 }
 
-// Exact and case-insensitive, no wildcards; ranges matched position by position
 fn xlookup(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value {
     let lookup = value_arg(args, 0, source, host);
     if let Value::Error(kind) = lookup {
@@ -274,7 +269,6 @@ fn table_bounds(args: &[Operand], i: usize) -> Result<Bounds, ErrorKind> {
     bounds_arg(args, i).ok_or(ErrorKind::Value)
 }
 
-// Text lookups are wildcard patterns (e.g. "b*" prefix match)
 fn exact_match(cell: &Value, lookup: &Value) -> Result<bool, ErrorKind> {
     match lookup {
         Value::Text(pattern) => match cell {

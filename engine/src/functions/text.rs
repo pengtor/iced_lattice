@@ -39,7 +39,6 @@ fn unary_text(
     }
 }
 
-// Excel TRIM: only ASCII spaces collapse; tabs survive
 fn trim_excel(text: &str) -> String {
     text.split(' ')
         .filter(|part| !part.is_empty())
@@ -142,7 +141,6 @@ fn find(
     }
 }
 
-// Empty needle matches at `from`, so FIND("", "abc") is 1
 fn find_chars(haystack: &[char], needle: &[char], from: usize) -> Option<usize> {
     if needle.is_empty() {
         return Some(from.min(haystack.len()));
@@ -180,7 +178,6 @@ fn substitute(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Valu
             return Value::Error(ErrorKind::Value);
         }
     }
-    // Empty `old` would expand forever, so return the text unchanged
     if old.is_empty() {
         return Value::Text(text);
     }
@@ -383,7 +380,6 @@ fn value_fn(args: &[Operand], source: &dyn ValueSource, host: CellRef) -> Value 
             Some(n) => Value::finite_number(n),
             None => Value::Error(ErrorKind::Value),
         },
-        // Blank cells read as ""; VALUE("") is an error too
         Value::Empty => Value::Error(ErrorKind::Value),
     }
 }
@@ -454,7 +450,6 @@ fn parse_number(raw: &str) -> Option<f64> {
         return None;
     }
 
-    // Let f64 parse the rebuilt string so exponents stay exact
     let int_clean: String = int_str.chars().filter(|c| *c != ',').collect();
     let mut plain = if int_clean.is_empty() { "0".to_string() } else { int_clean };
     if !frac_str.is_empty() {
@@ -470,7 +465,6 @@ fn parse_number(raw: &str) -> Option<f64> {
     Some(if negative { -value } else { value })
 }
 
-// `,` is valid only as correctly placed thousands separators
 fn valid_grouped_digits(text: &str) -> bool {
     if text.is_empty() {
         return true;

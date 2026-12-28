@@ -87,7 +87,6 @@ fn type_predicates_report_instead_of_propagating() {
 #[test]
 fn rounding_is_decimal_not_binary() {
     check! {
-        // The three cases binary scaling gets wrong.
         "=ROUND(2.675, 2)" => n(2.68),
         "=ROUND(1.005, 2)" => n(1.01),
         "=ROUND(0.5, 0)" => n(1.0),
@@ -116,7 +115,6 @@ fn math_edge_cases_are_error_values_not_panics() {
         "=POWER(-8, 0.5)" => bad(ErrorKind::Num),
         "=POWER(2, 10)" => n(1024.0),
         "=MOD(1, 0)" => bad(ErrorKind::Div0),
-        // The result takes the divisor's sign.
         "=MOD(-3, 2)" => n(1.0),
         "=MOD(3, -2)" => n(-1.0),
         "=MOD(7, 3)" => n(1.0),
@@ -126,7 +124,6 @@ fn math_edge_cases_are_error_values_not_panics() {
         "=SIGN(3)" => n(1.0),
         "=ABS(\"3\")" => bad(ErrorKind::Value),
         "=ROUND(\"2.5\", 0)" => bad(ErrorKind::Value),
-        // CEILING/FLOOR follow .MATH rules: toward +/- infinity, never #NUM!.
         "=CEILING(2.5, 1)" => n(3.0),
         "=CEILING(-2.5, 1)" => n(-2.0),
         "=FLOOR(2.5, 1)" => n(2.0),
@@ -309,7 +306,6 @@ fn criteria_do_not_compare_across_types() {
         "=COUNTIF(A1:A3, 20)" => n(1.0),
         "=COUNTIF(A1:A3, \"20\")" => n(1.0),
         "=COUNTIF(A1:A3, \"<>20\")" => n(2.0),
-        // numeric criteria must not match text, despite cross-type ordering
         "=COUNTIF(B1:B3, \">15\")" => n(0.0),
         "=COUNTIF(B1:B3, \"tw*\")" => n(1.0),
         "=COUNTIF(B1:B3, \"T*\")" => n(3.0),
@@ -366,7 +362,6 @@ fn statistics_follow_the_aggregate_conventions() {
         "=MODE(1, 2, 3)" => bad(ErrorKind::NA),
         "=VAR(1, 2, 3)" => n(1.0),
         "=STDEV(1, 2, 3)" => n(1.0),
-        // Empty input follows AVERAGE rather than Excel's #NUM!.
         "=MEDIAN()" => bad(ErrorKind::Div0),
         "=MODE()" => bad(ErrorKind::Div0),
         "=STDEV()" => bad(ErrorKind::Div0),
@@ -440,7 +435,6 @@ fn today_and_now_read_the_clock_without_a_timer() {
     assert!(now >= today && now < today + 1.0, "NOW() ({now}) is not within TODAY ({today})");
 }
 
-// Volatile cells lack precedents; every recalc must seed them
 #[test]
 fn an_unrelated_edit_recalculates_volatile_cells() {
     use engine::Sheet;

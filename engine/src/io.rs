@@ -25,7 +25,6 @@ pub struct CellRecord {
     pub content: CellContent,
 }
 
-// Numbers are always finite; formulas stored as source text.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CellContent {
@@ -62,7 +61,6 @@ impl WorkbookFile {
         }
         let mut sheet = Sheet::new();
         for record in self.cells {
-            // Out-of-range cells skipped, not panicked: damaged files must not abort.
             if record.row >= crate::MAX_ROWS || record.col >= crate::MAX_COLS {
                 continue;
             }

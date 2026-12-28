@@ -10,7 +10,6 @@ use engine::{
     BinOp, CellRef, ErrorKind, RangeRef, Ref, Sheet, Value,
 };
 
-// names that survive a print/reparse round trip as names
 const SAFE_NAMES: [&str; 4] = ["TOTAL", "MY_NAME", "X", "grand_total"];
 
 fn cell_ref_strategy() -> impl Strategy<Value = Ref> {
@@ -21,7 +20,6 @@ fn cell_ref_strategy() -> impl Strategy<Value = Ref> {
 
 fn leaf_strategy() -> impl Strategy<Value = Expr> {
     prop_oneof![
-        // negatives print as unary minus, changing the tree's shape
         (0.0f64..1e6).prop_map(|n| Expr::Number(n, 0..0)),
         prop::sample::select(SAFE_NAMES.to_vec()).prop_map(|n| Expr::Name(n.to_string(), 0..0)),
         any::<bool>().prop_map(|b| Expr::Bool(b, 0..0)),
@@ -107,7 +105,6 @@ fn binary(op: BinOp, lhs: Expr, rhs: Expr) -> Expr {
     Expr::Binary { op, lhs: Box::new(lhs), rhs: Box::new(rhs), span: 0..0 }
 }
 
-// reference tree evaluator; None means the engine should error
 fn eval_tree(expr: &Expr) -> Option<f64> {
     fn finite(n: f64) -> Option<f64> {
         n.is_finite().then_some(n)
@@ -157,7 +154,6 @@ proptest! {
         prop_assert!(expr.same_shape(&parsed), "{} printed as {text}", "round trip changed the tree");
     }
 
-    // fill/copy relies on shift staying printable and shape-preserving
     #[test]
     fn shifting_is_shape_preserving_and_printable(
         expr in any_expr(),
@@ -237,7 +233,6 @@ proptest! {
                 unreachable!()
             }
         };
-        // Both addition orders must agree exactly at these magnitudes
         prop_assert_eq!(explicit_value, expected);
     }
 
@@ -313,7 +308,6 @@ proptest! {
     fn precedents_cover_every_reference(expr in any_expr()) {
         let Ok(program) = compile(&expr) else { return Ok(()); };
         let precedents = program.precedents();
-        // off-sheet refs yield #REF! and need no precedent entry
         for op in program.code() {
             if let engine::Op::Ref(r) = op {
                 if let Some(cell) = r.to_cell() {

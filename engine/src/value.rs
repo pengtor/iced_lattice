@@ -7,7 +7,6 @@ use crate::error::ErrorKind;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Value {
-    // unused cell; coerces to 0, "", or FALSE by context
     Empty,
     Number(f64),
     Text(String),
@@ -16,7 +15,6 @@ pub enum Value {
 }
 
 impl Value {
-    // callers must use finite_number for possibly non-finite results
     pub fn number(n: f64) -> Value {
         debug_assert!(n.is_finite(), "Value::number called with non-finite {n}");
         Value::Number(n)
@@ -46,7 +44,6 @@ impl Value {
         matches!(self, Value::Error(_))
     }
 
-    // Empty->0, Bool->1/0; text never parses, unlike Excel
     pub fn as_number(&self) -> Result<f64, ErrorKind> {
         match self {
             Value::Empty => Ok(0.0),
@@ -87,7 +84,6 @@ impl Value {
         }
     }
 
-    // cross-type: number < text < bool; text compare case-insensitive
     pub fn compare(&self, other: &Value) -> Result<Ordering, ErrorKind> {
         use Value::*;
         match (self, other) {
@@ -166,7 +162,7 @@ pub fn format_number(n: f64) -> String {
         return ErrorKind::Num.to_string();
     }
     if n == 0.0 {
-        return "0".to_string(); // also normalizes -0.0
+        return "0".to_string();
     }
     let abs = n.abs();
     if !(1e-9..1e21).contains(&abs) {

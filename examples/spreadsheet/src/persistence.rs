@@ -95,7 +95,6 @@ impl Lattice {
     }
 
     fn files_with_extension(&self, extension: &str) -> Vec<String> {
-        // read_dir needs "."; an empty path errors
         let folder = if self.folder.as_os_str().is_empty() {
             Path::new(".")
         } else {
@@ -112,7 +111,6 @@ impl Lattice {
                 if !is_file || path.extension()? != extension {
                     return None;
                 }
-                // The settings file is a preference, not a workbook.
                 if extension == "json"
                     && path.file_name().and_then(|name| name.to_str())
                         == Some(crate::settings::SETTINGS_FILE)
@@ -218,7 +216,6 @@ impl Lattice {
         self.grid.selection = Selection::single(CellRef::new(0, 0));
         self.editing = None;
         self.grid.scroll = Vector::new(0.0, 0.0);
-        // File's own name wins; empty falls back to typed name
         self.name = Some(if saved_name.is_empty() { name.to_string() } else { saved_name });
         self.notice = Some(Notice::Info(format!("opened {} ({cells} cells)", path.display())));
         Ok(())
@@ -277,7 +274,6 @@ impl Lattice {
                 self.write_workbook(&name);
                 Self::unfocus()
             }
-            // Failed open keeps the prompt open to fix the name
             Purpose::Open => match self.read_workbook(&name) {
                 Ok(()) => {
                     self.dialog = None;
@@ -306,7 +302,6 @@ impl Lattice {
         }
     }
 
-    // Unsafe characters fold to '-' instead of erroring
     fn sanitize_name(raw: &str) -> Option<String> {
         let trimmed = raw.trim();
         let stem = trimmed.strip_suffix(".json").unwrap_or(trimmed);
@@ -315,7 +310,6 @@ impl Lattice {
             .map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '-' } else { c })
             .take(NAME_LIMIT)
             .collect();
-        // Trim dots: avoid hidden files and ".." segments
         let cleaned = cleaned.trim().trim_matches('.').trim();
         if cleaned.eq_ignore_ascii_case(crate::settings::SETTINGS_STEM) {
             return None;
@@ -465,7 +459,7 @@ mod tests {
 
         let default = Lattice::empty();
         assert!(default.folder.as_os_str().is_empty(), "the default folder is 'here'");
-        let _ = default.saved_workbooks(); // must not panic
+        let _ = default.saved_workbooks();
         assert_eq!(default.workbook_path("sheet"), PathBuf::from("sheet.json"));
         assert_eq!(default.workbook_path("sheet").display().to_string(), "sheet.json");
 

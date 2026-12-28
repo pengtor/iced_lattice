@@ -30,7 +30,6 @@ pub fn parse_all_errors(src: &str) -> Result<Expr, Vec<Diagnostic>> {
 fn run(src: &str) -> Result<Expr, Vec<Diagnostic>> {
     let tokens: Vec<(Token, SimpleSpan)> = lex(src).into_iter().map(|(t, s)| (t, s.into())).collect();
     let eoi: SimpleSpan = (src.len()..src.len()).into();
-    // fn pointer (not closure) keeps the input type nameable.
     let split: fn((Token, SimpleSpan)) -> (Token, SimpleSpan) = |(token, span)| (token, span);
     let input = Stream::from_iter(tokens).map(eoi, split);
     let outcome = formula_parser().then_ignore(end()).parse(input).into_result();
@@ -63,7 +62,6 @@ fn formula_parser<'a>() -> impl Parser<'a, Tokens<'a>, Expr, Extra<'a>> + Clone 
                 }
             });
 
-        // Out-of-bounds references become names, evaluating to #NAME?.
         let cell = select! { Token::CellRef(s) => s }.spanned();
         let reference = cell
             .then(just(Token::Colon).ignore_then(cell).or_not())
@@ -126,7 +124,6 @@ fn formula_parser<'a>() -> impl Parser<'a, Tokens<'a>, Expr, Extra<'a>> + Clone 
                 })
             });
 
-        // Unary binds tighter than ^: -2^2 is (-2)^2.
         let power = unary
             .clone()
             .foldl(just(Token::Caret).ignore_then(unary).repeated(), |lhs, rhs| {
@@ -183,7 +180,6 @@ fn build_reference(name: String, end: Option<String>, span: Span) -> Expr {
         },
         Some(end_name) => match (start_ref, Ref::parse(&end_name)) {
             (Some(start), Some(end)) => Expr::Range(RangeRef { start, end }, span),
-            // Unparseable range corner becomes #NAME?, not a range.
             _ => Expr::Error(ErrorKind::Name, span),
         },
     }
@@ -207,7 +203,6 @@ fn to_diagnostic(err: &Rich<'_, Token>, src: &str) -> Diagnostic {
                 Some(tok) => format!("unexpected {}", tok.describe()),
                 None => "unexpected end of formula".to_string(),
             };
-            // Lexical errors: omit expected list; narrow span to the character.
             if matches!(err.found(), Some(Token::Unknown)) {
                 let width = src.get(span.start..).and_then(|s| s.chars().next()).map_or(1, char::len_utf8);
                 span = span.start..(span.start + width);

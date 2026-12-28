@@ -19,11 +19,8 @@ use crate::state::{Editing, Lattice, Message, NameBox, Notice};
 use crate::theme::ThemeMode;
 
 const SUMMARY_LIMIT: u64 = 50_000;
-// How long a refused name stays red
 const NAME_FLASH: Duration = Duration::from_millis(700);
 
-// The grid's hooks. Each one is answered with a Message rather than acted on
-// here, so the decision lands back in `update` where the sheet is reachable.
 
 fn edit_requested(cell: GridCell) -> Message {
     Message::EditRequested(cell)
@@ -84,7 +81,6 @@ impl Lattice {
         let report = (editing.text != editing.original)
             .then(|| self.sheet.set_input(cell, &editing.text));
 
-        // Report after stepping, since the move clears any previous notice
         if advance {
             let _ = self.step(1, 0);
         }
@@ -100,9 +96,7 @@ impl Lattice {
         Self::unfocus()
     }
 
-    // Opening the box commits a pending edit instead
     fn open_name_box(&mut self) -> Task<Message> {
-        // The editor's unfocus is moot: it is leaving the tree
         let _ = self.commit_edit(false);
         self.name_box = Some(NameBox { text: self.grid.selection.active.a1(), rejected: false });
         Self::focus_name_box()
@@ -139,8 +133,6 @@ impl Lattice {
         Self::unfocus()
     }
 
-    /// Hand a grid event to the controller and answer its hooks. Hit-testing,
-    /// drag state and double-click timing all live in the controller.
     fn route(&mut self, event: GridEvent) -> Task<Message> {
         let extend = self.modifiers.shift();
         let messages =
@@ -148,9 +140,6 @@ impl Lattice {
         self.answer(messages)
     }
 
-    /// Run the hooks' messages back through `update`, so the grid decides
-    /// *that* something happened and the app decides what it means in exactly
-    /// one place.
     fn answer(&mut self, messages: Vec<Message>) -> Task<Message> {
         let mut tasks = Vec::with_capacity(messages.len());
         for message in messages {
@@ -163,9 +152,6 @@ impl Lattice {
         self.move_active(row_delta, col_delta, false, false)
     }
 
-    /// Keyboard movement, which no [`GridEvent`] carries.
-    ///
-    /// [`GridEvent`]: crate::grid::GridEvent
     fn move_active(
         &mut self,
         row_delta: i32,
@@ -185,13 +171,10 @@ impl Lattice {
         Task::none()
     }
 
-    /// Ask the controller what "clear" means and let the hook come back here.
     fn clear_selection(&mut self) -> Task<Message> {
         self.answer(self.grid.request_clear(&HOOKS))
     }
 
-    /// The clear hook: the engine knows which of its cells are populated, so
-    /// walking them is the host's half of the job.
     fn clear_range(&mut self, bounds: Bounds) {
         let bounds = sheet_bounds(bounds);
         let targets: Vec<CellRef> = self
@@ -209,8 +192,6 @@ impl Lattice {
         self.notice = None;
     }
 
-    /// The fill hook. The grid works out the two blocks; shifting relative
-    /// references and recalculating is the spreadsheet half of "fill".
     fn apply_fill(&mut self, source: Bounds, target: Bounds) {
         let source = sheet_bounds(source);
         let target = sheet_bounds(target);
@@ -287,7 +268,6 @@ impl Lattice {
             }
             Message::PointerPressed { position, viewport } => {
                 self.viewport = viewport;
-                // Commit before moving, or the edit text follows the click
                 let settled = self.commit_edit(false);
                 self.notice = None;
                 let routed = self.route(GridEvent::PointerPressed { position, viewport });
@@ -302,8 +282,6 @@ impl Lattice {
                 self.modifiers = modifiers;
                 self.key_pressed(key, modifiers)
             }
-            // The grid asked for the editor. It has already put the cursor on
-            // the cell it named, so opening the editor is all that is left.
             Message::EditRequested(_) => self.begin_edit(None),
             Message::FillCommitted { source, target } => {
                 self.apply_fill(source, target);
@@ -327,7 +305,6 @@ impl Lattice {
             }
             Message::EditSubmitted => self.commit_edit(true),
             Message::EditCancelled => {
-                // Focused input forwards only Escape, maybe the name box
                 if self.name_box.is_some() {
                     self.cancel_name_box()
                 } else {
@@ -395,7 +372,6 @@ impl Lattice {
             };
         }
 
-        // Shortcuts work while editing, so checked before the editor
         if modifiers.command() {
             if let Key::Character(character) = &key {
                 match character.to_lowercase().as_str() {
@@ -411,7 +387,6 @@ impl Lattice {
             }
         }
 
-        // Typing goes to the box itself; only Escape lands here
         if self.name_box.is_some() {
             return if key == Key::Named(Named::Escape) {
                 self.cancel_name_box()
@@ -487,22 +462,17 @@ impl Lattice {
         let input = iced::event::listen_with(|event, status, _window| match event {
             iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) => {
                 if status == iced::event::Status::Captured {
-                    // A focused text input owns keys; only Escape is forwarded
                     (key == Key::Named(Named::Escape)).then_some(Message::EditCancelled)
                 } else {
                     Some(Message::Key { key, modifiers })
                 }
             }
-            // The grid reports its own canvas size through GridEvent::Viewport,
-            // so a window resize needs no arm here
             _ => None,
         });
 
-        // Linux theme needs iced's linux-theme-detection feature (see Cargo.toml)
         let system_theme = iced::system::theme_changes()
             .map(|mode| Message::SystemTheme(ThemeMode::from_iced(mode)));
 
-        // Ticks only while a refusal shows, then clears itself
         let flash = self
             .name_box
             .as_ref()
@@ -513,8 +483,6 @@ impl Lattice {
     }
 }
 
-// "B12" or "B2:D10". A1 notation itself lives in the widget; which corner of a
-// range ends up active is the app's policy, so that decision stays here.
 fn parse_target(text: &str) -> Option<Selection> {
     let bounds = Bounds::parse_a1(text)?;
     Some(Selection {
@@ -567,12 +535,10 @@ mod tests {
         let target = metrics.cell_rect(gcell("C3"));
         let position = Point::new(target.x + 5.0, target.y + 5.0);
 
-        // The first press only moves the cursor
         let _ = app.update(Message::PointerPressed { position, viewport });
         assert!(!app.is_editing(), "one click selects, it does not edit");
         assert_eq!(app.selection().active, gcell("C3"));
 
-        // The second, inside the double-click window, asks for the editor
         let _ = app.update(Message::PointerPressed { position, viewport });
         assert!(app.is_editing(), "the controller's edit-requested hook opened the editor");
         assert_eq!(app.selection().active, gcell("C3"), "on the cell that was clicked");
@@ -623,7 +589,6 @@ mod tests {
         let viewport = Size::new(1000.0, 600.0);
         let metrics = Metrics::new(Vector::new(0.0, 0.0), viewport, crate::model::dims());
 
-        // The app learns the shift state off the last key event, as before
         let _ = app.update(Message::Key {
             key: Key::Named(Named::Shift),
             modifiers: Modifiers::SHIFT,
@@ -940,7 +905,6 @@ mod tests {
         let _ = app.update(Message::Key { key: Key::Named(Named::Escape), modifiers: Modifiers::default() });
         assert!(app.name_box.is_none(), "Escape as a key cancels it");
 
-        // A focused input sends Escape as a cancel
         let _ = app.update(Message::NameBoxActivated);
         let _ = app.update(Message::EditCancelled);
         assert!(app.name_box.is_none(), "Escape from the focused box cancels it too");

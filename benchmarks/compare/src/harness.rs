@@ -1,10 +1,3 @@
-//! Timing helpers shared by the scenarios.
-//!
-//! Each comparison runs a setup step (building the sheet) outside the clock and
-//! an operation inside it. Both engines work on the same inputs and return the
-//! same value; a mismatch aborts the run instead of reporting numbers for two
-//! different calculations.
-
 use std::time::{Duration, Instant};
 
 pub struct Measurement {
@@ -12,12 +5,6 @@ pub struct Measurement {
     pub ironcalc: Duration,
 }
 
-/// Runs `setup` untimed and `op` timed, `repeats` times, and returns the
-/// median. One untimed warm-up run goes first, so allocation and page faults
-/// from the first touch of the heap do not land in the sample.
-///
-/// The two engines are alternated so a drifting CPU clock affects both
-/// equally.
 pub fn compare<L, I>(
     repeats: usize,
     mut setup_lattice: impl FnMut() -> L,

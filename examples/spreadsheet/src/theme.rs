@@ -25,7 +25,6 @@ impl ThemeMode {
         }
     }
 
-    // Distinct names: iced caches styling by theme identity
     pub fn theme(self) -> Theme {
         let name = match self {
             ThemeMode::Light => "Garden Lattice",
@@ -139,7 +138,6 @@ pub mod style {
         }
     }
 
-    // A refused name burns clay instead of the focus green
     pub fn name_box(
         palette: &GardenPalette,
         rejected: bool,
@@ -204,7 +202,6 @@ pub mod style {
         }
     }
 
-    // Styled from preference, not resolved mode, so a click shows
     pub fn theme_toggle(
         palette: &GardenPalette,
         preference: ThemePreference,

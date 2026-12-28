@@ -1,11 +1,3 @@
-//! A small recalculation benchmark.
-//!
-//! Run with `cargo run --release -p engine --example recalc_bench`.
-//!
-//! It builds a tall column of numbers, aggregates it, and then times an edit deep
-//! in the column — the case that matters for interactive use, where only the edited
-//! cell and the cells that read it should be recomputed.
-
 use std::time::Instant;
 
 use engine::{CellRef, Sheet};

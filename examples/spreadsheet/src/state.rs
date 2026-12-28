@@ -12,22 +12,17 @@ use crate::model;
 use crate::persistence::Dialog;
 use crate::theme::{GardenPalette, ThemeMode, ThemePreference};
 
-// The interaction state and its mechanics live in the widget: selection,
-// scroll, the drag in progress and double-click timing are not spreadsheet
-// concerns, so `GridController` owns them and this crate drives it.
 pub use crate::grid::{Drag, Selection};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Editing {
     pub(crate) text: String,
-    // Pre-edit text, so a no-op edit can be skipped
     pub(crate) original: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct NameBox {
     pub(crate) text: String,
-    // Set when a submission is refused, cleared by the timer
     pub(crate) rejected: bool,
 }
 
@@ -39,8 +34,6 @@ pub(crate) enum Notice {
 
 pub struct Lattice {
     pub(crate) sheet: Sheet,
-    /// Selection, scroll, drag and click timing. Every grid interaction goes
-    /// through this; the app only answers its hooks.
     pub(crate) grid: GridController,
     pub(crate) editing: Option<Editing>,
     pub(crate) name_box: Option<NameBox>,
@@ -48,11 +41,9 @@ pub struct Lattice {
     pub(crate) modifiers: Modifiers,
     pub(crate) notice: Option<Notice>,
     pub(crate) name: Option<String>,
-    // Empty folder means the current directory
     pub(crate) folder: PathBuf,
     pub(crate) dialog: Option<Dialog>,
     pub(crate) theme_preference: ThemePreference,
-    // Lets an override return to the live system mode
     pub(crate) system_theme: ThemeMode,
 }
 
@@ -200,8 +191,6 @@ pub enum Message {
     CycleTheme,
     SystemTheme(ThemeMode),
 
-    // The grid's hooks. The controller owns the mechanics; these are the four
-    // decisions it hands back, each answered with the app's own machinery.
     EditRequested(grid::CellRef),
     FillCommitted { source: grid::Bounds, target: grid::Bounds },
     SelectionSettled(grid::Bounds),
@@ -241,7 +230,6 @@ pub(crate) mod test_support {
         CellRef::parse_a1(a1).unwrap()
     }
 
-    // The widget's own CellRef, for the grid's selection and bounds
     pub(crate) fn gcell(a1: &str) -> crate::grid::CellRef {
         crate::grid::CellRef::parse_a1(a1).unwrap()
     }

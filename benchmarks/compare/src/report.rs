@@ -1,10 +1,3 @@
-//! Human-readable and machine-readable results.
-//!
-//! Absolute timings belong to the machine that produced them. The ratio and
-//! the per-operation cost are the parts that travel, so both are reported
-//! alongside the totals, and the metadata says which toolchain and commit
-//! produced the numbers.
-
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
@@ -150,7 +143,6 @@ fn round(value: f64, places: i32) -> f64 {
     (value * scale).round() / scale
 }
 
-/// A per-operation cost, in whatever unit keeps it readable.
 fn rate(nanos: f64) -> String {
     if nanos < 1_000.0 {
         format!("{nanos:.1} ns")
